@@ -15,8 +15,6 @@ import {
   Briefcase,
 } from 'lucide-react';
 
-// ─── Skill Pills Data ────────────────────────────────────────────────────────
-
 const SKILL_OPTIONS = [
   { name: 'Python', category: 'Programming' },
   { name: 'SQL', category: 'Database' },
@@ -74,8 +72,6 @@ interface SkillSelection {
   level: 'Beginner' | 'Intermediate' | 'Advanced';
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 export default function OnboardingPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading, completeOnboarding } = useAuth();
@@ -84,11 +80,9 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Temp auth from sessionStorage
   const [tempToken, setTempToken] = useState('');
   const [tempEmail, setTempEmail] = useState('');
 
-  // Form state
   const [name, setName] = useState('');
   const [college, setCollege] = useState('');
   const [branch, setBranch] = useState('');
@@ -98,32 +92,32 @@ export default function OnboardingPage() {
   const [studyHours, setStudyHours] = useState(2);
   const [selectedSkills, setSelectedSkills] = useState<SkillSelection[]>([]);
 
-  // ── Guard: redirect if already authenticated ────────────────────────────
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
       router.replace('/app/dashboard');
       return;
     }
-    // Get temp creds from session
-    const t = sessionStorage.getItem('sf_temp_token');
-    const e = sessionStorage.getItem('sf_temp_email');
-    if (!t || !e) {
+    const storedToken = sessionStorage.getItem('sf_temp_token') ?? '';
+    const storedEmail = sessionStorage.getItem('sf_temp_email') ?? '';
+    if (!storedToken || !storedEmail) {
       router.replace('/auth');
       return;
     }
-    setTempToken(t);
-    setTempEmail(e);
+    // Sync client-only sessionStorage credentials after mount
+    const id = requestAnimationFrame(() => {
+      setTempToken(storedToken);
+      setTempEmail(storedEmail);
+    });
+    return () => cancelAnimationFrame(id);
   }, [isAuthenticated, isLoading, router]);
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#0C0A3E] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#F5C63C] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
-
-  // ── Skills ────────────────────────────────────────────────────────────────
 
   const toggleSkill = (skill: { name: string; category: string }) => {
     setSelectedSkills((prev) => {
@@ -138,8 +132,6 @@ export default function OnboardingPage() {
       prev.map((s) => (s.name === skillName ? { ...s, level } : s))
     );
   };
-
-  // ── Validation ────────────────────────────────────────────────────────────
 
   const validateStep = () => {
     if (step === 1) {
@@ -165,14 +157,20 @@ export default function OnboardingPage() {
 
   const handleNext = () => {
     const err = validateStep();
-    if (err) { setError(err); return; }
+    if (err) {
+      setError(err);
+      return;
+    }
     setError(null);
     setStep((s) => Math.min(s + 1, 3) as 1 | 2 | 3);
   };
 
   const handleSubmit = async () => {
     const err = validateStep();
-    if (err) { setError(err); return; }
+    if (err) {
+      setError(err);
+      return;
+    }
     setError(null);
     setLoading(true);
 
@@ -199,8 +197,6 @@ export default function OnboardingPage() {
     }
   };
 
-  // ── Step metadata ─────────────────────────────────────────────────────────
-
   const steps = [
     { label: 'Identity & College', icon: User },
     { label: 'Academic Info', icon: GraduationCap },
@@ -208,20 +204,17 @@ export default function OnboardingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(99,102,241,0.12),transparent)]" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-xl">
+    <div className="min-h-screen bg-[#0C0A3E] bg-sf-grid-dark flex items-center justify-center p-4 text-white">
+      <div className="w-full max-w-xl">
         {/* Header */}
         <div className="text-center mb-8 space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-400 mx-auto flex items-center justify-center shadow-xl shadow-blue-500/20">
-            <Sparkles className="w-7 h-7 text-white" />
+          <div className="w-14 h-14 rounded-xl bg-[#F5C63C] mx-auto flex items-center justify-center shadow-lg">
+            <Sparkles className="w-7 h-7 text-[#0C0A3E]" />
           </div>
           <h1 className="text-2xl font-extrabold text-white">Set Up Your Profile</h1>
-          <p className="text-sm text-slate-400">Complete your profile to unlock personalised AI career intelligence</p>
+          <p className="text-xs text-white/70">
+            Complete your profile to unlock personalised AI career intelligence
+          </p>
         </div>
 
         {/* Step Progress */}
@@ -236,21 +229,27 @@ export default function OnboardingPage() {
                 <div className="flex flex-col items-center gap-1.5 min-w-0">
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
-                      done
-                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/25'
-                        : active
-                        ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-500/25'
-                        : 'bg-slate-900 border-slate-700 text-slate-500'
+                      done || active
+                        ? 'bg-[#F5C63C] border-[#F5C63C] text-[#0C0A3E]'
+                        : 'bg-[#070528] border-white/25 text-white/50'
                     }`}
                   >
                     {done ? <Check className="w-5 h-5" /> : <Icon className="w-4 h-4" />}
                   </div>
-                  <span className={`text-[11px] font-semibold text-center leading-tight max-w-[70px] ${active ? 'text-blue-400' : done ? 'text-emerald-400' : 'text-slate-500'}`}>
+                  <span
+                    className={`text-[11px] font-semibold text-center leading-tight max-w-[80px] ${
+                      active || done ? 'text-[#F5C63C]' : 'text-white/50'
+                    }`}
+                  >
                     {s.label}
                   </span>
                 </div>
                 {idx < steps.length - 1 && (
-                  <div className={`flex-1 h-0.5 mx-2 mb-5 rounded-full transition-all duration-500 ${done ? 'bg-emerald-500' : 'bg-slate-800'}`} />
+                  <div
+                    className={`flex-1 h-0.5 mx-2 mb-5 rounded-full transition-all duration-500 ${
+                      done ? 'bg-[#F5C63C]' : 'bg-white/15'
+                    }`}
+                  />
                 )}
               </React.Fragment>
             );
@@ -258,91 +257,95 @@ export default function OnboardingPage() {
         </div>
 
         {/* Card */}
-        <div className="bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-3xl p-8 shadow-2xl shadow-black/50">
+        <div className="bg-[#0C0A3E] border border-[#F5C63C]/25 rounded-2xl p-8 shadow-2xl">
           {error && (
-            <div className="mb-5 p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl text-rose-400 text-xs flex items-center gap-2">
+            <div className="mb-5 p-3 bg-rose-500/15 border border-rose-400/35 rounded-lg text-rose-200 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               {error}
             </div>
           )}
 
-          {/* ── Step 1: Identity ── */}
+          {/* Step 1: Identity */}
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-lg font-bold text-white mb-1">Identity & College</h2>
-                <p className="text-xs text-slate-400">Tell us who you are and where you study.</p>
+                <h2 className="text-lg font-bold text-white mb-1">Identity &amp; College</h2>
+                <p className="text-xs text-white/65">Tell us who you are and where you study.</p>
               </div>
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300">Full Name *</label>
+                  <label className="text-xs font-bold text-white/90">Full Name *</label>
                   <input
                     id="ob-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Aditya Kumar Singh"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition"
+                    className="w-full bg-[#070528] border border-white/20 rounded-lg px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#F5C63C] transition"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300">College / University *</label>
+                  <label className="text-xs font-bold text-white/90">College / University *</label>
                   <input
                     id="ob-college"
                     type="text"
                     value={college}
                     onChange={(e) => setCollege(e.target.value)}
-                    placeholder="e.g. KL University, Vijayawada"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition"
+                    placeholder="e.g. Vasireddy Venkatadri Institute of Technology"
+                    className="w-full bg-[#070528] border border-white/20 rounded-lg px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#F5C63C] transition"
                   />
                 </div>
-                <div className="p-3.5 rounded-xl bg-blue-500/8 border border-blue-500/20 text-xs text-blue-300/80 flex items-center gap-2">
-                  <span className="font-mono text-blue-400">{tempEmail}</span>
-                  <span className="text-slate-500">— verified ✓</span>
+                <div className="p-3.5 rounded-lg bg-[#131052] border border-[#F5C63C]/30 text-xs text-white/85 flex items-center gap-2">
+                  <span className="font-mono text-[#F5C63C]">{tempEmail}</span>
+                  <span className="text-white/60">— verified ✓</span>
                 </div>
               </div>
             </div>
           )}
 
-          {/* ── Step 2: Academic ── */}
+          {/* Step 2: Academic */}
           {step === 2 && (
             <div className="space-y-5">
               <div>
                 <h2 className="text-lg font-bold text-white mb-1">Academic Information</h2>
-                <p className="text-xs text-slate-400">Help us understand your academic background.</p>
+                <p className="text-xs text-white/65">Help us understand your academic background.</p>
               </div>
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300">Branch / Programme *</label>
+                  <label className="text-xs font-bold text-white/90">Branch / Programme *</label>
                   <select
                     id="ob-branch"
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition appearance-none"
+                    className="select-dark w-full bg-[#070528] border border-white/20 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-[#F5C63C] transition appearance-none"
                   >
-                    <option value="" className="text-slate-500">Select branch…</option>
+                    <option value="">Select branch…</option>
                     {BRANCHES.map((b) => (
-                      <option key={b} value={b} className="bg-slate-900">{b}</option>
+                      <option key={b} value={b} className="bg-[#0C0A3E]">
+                        {b}
+                      </option>
                     ))}
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300">Semester *</label>
+                    <label className="text-xs font-bold text-white/90">Semester *</label>
                     <select
                       id="ob-semester"
                       value={semester}
                       onChange={(e) => setSemester(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition appearance-none"
+                      className="select-dark w-full bg-[#070528] border border-white/20 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-[#F5C63C] transition appearance-none"
                     >
                       <option value="">Select…</option>
                       {SEMESTERS.map((s) => (
-                        <option key={s} value={s} className="bg-slate-900">{s}</option>
+                        <option key={s} value={s} className="bg-[#0C0A3E]">
+                          {s}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300">CGPA *</label>
+                    <label className="text-xs font-bold text-white/90">CGPA *</label>
                     <input
                       id="ob-cgpa"
                       type="number"
@@ -352,7 +355,7 @@ export default function OnboardingPage() {
                       value={cgpa}
                       onChange={(e) => setCgpa(e.target.value)}
                       placeholder="e.g. 8.5"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition"
+                      className="w-full bg-[#070528] border border-white/20 rounded-lg px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#F5C63C] transition"
                     />
                   </div>
                 </div>
@@ -360,38 +363,40 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ── Step 3: Career & Skills ── */}
+          {/* Step 3: Career & Skills */}
           {step === 3 && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-lg font-bold text-white mb-1">Career Goal & Initial Skills</h2>
-                <p className="text-xs text-slate-400">Tell us your ambition and pick the skills you already have.</p>
+                <h2 className="text-lg font-bold text-white mb-1">Career Goal &amp; Initial Skills</h2>
+                <p className="text-xs text-white/65">
+                  Tell us your ambition and pick the skills you already have.
+                </p>
               </div>
 
-              {/* Target role */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <Briefcase className="w-3.5 h-3.5 text-indigo-400" />
+                <label className="text-xs font-bold text-white/90 flex items-center gap-1.5">
+                  <Briefcase className="w-3.5 h-3.5 text-[#F5C63C]" />
                   Target Career Role *
                 </label>
                 <select
                   id="ob-target-role"
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition appearance-none"
+                  className="select-dark w-full bg-[#070528] border border-white/20 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-[#F5C63C] transition appearance-none"
                 >
                   <option value="">Select target role…</option>
                   {CAREER_ROLES.map((r) => (
-                    <option key={r} value={r} className="bg-slate-900">{r}</option>
+                    <option key={r} value={r} className="bg-[#0C0A3E]">
+                      {r}
+                    </option>
                   ))}
                 </select>
               </div>
 
-              {/* Study hours slider */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                <label className="text-xs font-bold text-white/90 flex items-center justify-between">
                   <span>Daily Study Commitment</span>
-                  <span className="text-blue-400 font-bold">{studyHours}h / day</span>
+                  <span className="text-[#F5C63C] font-bold">{studyHours}h / day</span>
                 </label>
                 <input
                   id="ob-study-hours"
@@ -400,17 +405,18 @@ export default function OnboardingPage() {
                   max={8}
                   value={studyHours}
                   onChange={(e) => setStudyHours(Number(e.target.value))}
-                  className="w-full accent-blue-500 cursor-pointer"
+                  className="w-full cursor-pointer"
                 />
-                <div className="flex justify-between text-[10px] text-slate-500">
-                  <span>1h</span><span>2h</span><span>3h</span><span>4h</span><span>5h</span><span>6h</span><span>7h</span><span>8h</span>
+                <div className="flex justify-between text-[10px] text-white/50">
+                  <span>1h</span><span>2h</span><span>3h</span><span>4h</span>
+                  <span>5h</span><span>6h</span><span>7h</span><span>8h</span>
                 </div>
               </div>
 
-              {/* Skill pills */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-300">
-                  Your Current Skills * <span className="font-normal text-slate-500">({selectedSkills.length} selected)</span>
+                <label className="text-xs font-bold text-white/90">
+                  Your Current Skills *{' '}
+                  <span className="font-normal text-white/50">({selectedSkills.length} selected)</span>
                 </label>
                 <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
                   {SKILL_OPTIONS.map((skill) => {
@@ -420,10 +426,10 @@ export default function OnboardingPage() {
                         key={skill.name}
                         type="button"
                         onClick={() => toggleSkill(skill)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-150 ${
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 ${
                           selected
-                            ? 'bg-blue-600/20 border-blue-500/60 text-blue-300 shadow-sm shadow-blue-500/10'
-                            : 'bg-slate-950 border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-300'
+                            ? 'bg-[#F5C63C] border-[#F5C63C] text-[#0C0A3E]'
+                            : 'bg-[#070528] border-white/20 text-white/75 hover:border-[#F5C63C]/50'
                         }`}
                       >
                         {selected && <Check className="inline w-3 h-3 mr-1" />}
@@ -433,27 +439,22 @@ export default function OnboardingPage() {
                   })}
                 </div>
 
-                {/* Level selectors for selected skills */}
                 {selectedSkills.length > 0 && (
                   <div className="mt-3 space-y-2">
-                    <p className="text-[11px] text-slate-400 font-medium">Set proficiency level:</p>
+                    <p className="text-[11px] text-white/65 font-medium">Set proficiency level:</p>
                     {selectedSkills.map((s) => (
                       <div key={s.name} className="flex items-center gap-3">
-                        <span className="text-xs text-slate-300 w-32 truncate">{s.name}</span>
+                        <span className="text-xs text-white/85 w-32 truncate">{s.name}</span>
                         <div className="flex gap-1">
                           {(['Beginner', 'Intermediate', 'Advanced'] as const).map((lvl) => (
                             <button
                               key={lvl}
                               type="button"
                               onClick={() => setSkillLevel(s.name, lvl)}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                              className={`px-2.5 py-1 rounded text-[10px] font-bold border transition ${
                                 s.level === lvl
-                                  ? lvl === 'Advanced'
-                                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                                    : lvl === 'Intermediate'
-                                    ? 'bg-blue-500/20 border-blue-500/50 text-blue-400'
-                                    : 'bg-slate-700 border-slate-600 text-slate-300'
-                                  : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'
+                                  ? 'bg-[#F5C63C] border-[#F5C63C] text-[#0C0A3E]'
+                                  : 'bg-[#070528] border-white/15 text-white/60 hover:border-white/40'
                               }`}
                             >
                               {lvl === 'Intermediate' ? 'Inter.' : lvl}
@@ -468,13 +469,16 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ── Navigation Buttons ── */}
-          <div className="flex items-center justify-between mt-7 pt-5 border-t border-slate-800">
+          {/* Navigation Buttons */}
+          <div className="flex items-center justify-between mt-7 pt-5 border-t border-white/10">
             {step > 1 ? (
               <button
                 type="button"
-                onClick={() => { setStep((s) => (s - 1) as 1 | 2 | 3); setError(null); }}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-sm font-medium hover:bg-slate-800 transition"
+                onClick={() => {
+                  setStep((s) => (s - 1) as 1 | 2 | 3);
+                  setError(null);
+                }}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#070528] border border-white/20 text-white/85 text-sm font-medium hover:border-[#F5C63C] transition"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Back
@@ -488,7 +492,7 @@ export default function OnboardingPage() {
                 id={`ob-next-${step}`}
                 type="button"
                 onClick={handleNext}
-                className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25 transition group"
+                className="flex items-center gap-1.5 px-6 py-2.5 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] text-sm font-extrabold shadow-lg transition group"
               >
                 Continue
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -499,11 +503,11 @@ export default function OnboardingPage() {
                 type="button"
                 disabled={loading}
                 onClick={handleSubmit}
-                className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition disabled:opacity-50"
+                className="flex items-center gap-1.5 px-6 py-2.5 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] text-sm font-extrabold shadow-lg transition disabled:opacity-50"
               >
                 {loading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[#0C0A3E]/30 border-t-[#0C0A3E] rounded-full animate-spin" />
                     Setting up your profile...
                   </>
                 ) : (
@@ -517,7 +521,7 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        <p className="text-center text-[11px] text-slate-600 mt-4">
+        <p className="text-center text-[11px] text-white/50 mt-4">
           Step {step} of 3 — {steps[step - 1].label}
         </p>
       </div>

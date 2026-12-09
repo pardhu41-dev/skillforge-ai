@@ -3,14 +3,27 @@
 @import "tailwindcss";
 
 :root {
-  --background: #020617;
-  --foreground: #f1f5f9;
+  --sf-black: #0C0A3E;
+  --sf-black-deep: #070528;
+  --sf-black-surface: #131052;
+  --sf-black-elevated: #191566;
+  --sf-yellow: #F5C63C;
+  --sf-yellow-hover: #FFD24C;
+  --sf-yellow-dark: #D4A61E;
+  --sf-bg-light: #F7F7FA;
+  --sf-border-light: #E4E4EE;
+  --background: #F7F7FA;
+  --foreground: #0C0A3E;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-sf-black: var(--sf-black);
+  --color-sf-black-deep: var(--sf-black-deep);
+  --color-sf-black-surface: var(--sf-black-surface);
+  --color-sf-yellow: var(--sf-yellow);
   --font-sans: var(--font-sans);
 }
 
@@ -33,11 +46,37 @@ body {
   min-height: 100vh;
 }
 
+/* Subtle grid background matching landing & hero sections */
+.bg-sf-grid-light {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(to right, rgba(12, 10, 62, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(12, 10, 62, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-sf-grid-dark {
+  background-color: #131052;
+  background-image:
+    linear-gradient(to right, rgba(245, 198, 60, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 198, 60, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Vertical chevron track for roadmap stepper */
+.roadmap-chevron-track {
+  background-color: rgba(245, 198, 60, 0.14);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23F5C63C' stroke-opacity='0.38' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-position: center top;
+  background-size: 20px 24px;
+}
+
 /* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar,
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track,
@@ -47,17 +86,17 @@ body {
 
 .custom-scrollbar::-webkit-scrollbar-thumb,
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgba(12, 10, 62, 0.28);
   border-radius: 99px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: rgba(245, 198, 60, 0.7);
 }
 
 /* Focus ring */
 :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid #F5C63C;
   outline-offset: 2px;
 }
 
@@ -67,7 +106,7 @@ input[type='range'] {
   appearance: none;
   height: 4px;
   border-radius: 99px;
-  background: #1e293b;
+  background: #191566;
   cursor: pointer;
 }
 
@@ -77,17 +116,21 @@ input[type='range']::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #3b82f6;
-  border: 2px solid #1e3a5f;
+  background: #F5C63C;
+  border: 2px solid #0C0A3E;
   cursor: pointer;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 0 3px rgba(245, 198, 60, 0.25);
 }
 
 /* Select element reset */
 select {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%230C0A3E' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
   background-position: right 0.75rem center;
   background-repeat: no-repeat;
   background-size: 1rem;
   padding-right: 2.5rem;
+}
+
+select.select-dark {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23F5C63C' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
 }

@@ -1,279 +1,421 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   TargetRoleDetail,
   mockTargetRoles,
-  RequiredSkillBreakdown,
-  PathwayStep
+  PathwayStep,
 } from '@/lib/skillsData';
+import { TestimonialsAndFaq } from '@/components/shared/TestimonialsAndFaq';
 import {
-  Briefcase,
-  Target,
-  CheckCircle2,
-  AlertTriangle,
-  Flame,
-  ArrowRight,
+  Flag,
+  Award,
+  Star,
+  BookOpen,
   Clock,
-  Sparkles,
-  Check
+  Lightbulb,
+  Check,
+  Shield,
+  Wrench,
+  ArrowUpRight,
+  Users,
+  CheckCircle2,
 } from 'lucide-react';
 
-
 export const CareerMatchDetail: React.FC = () => {
-  const [selectedRole, setSelectedRole] = useState<TargetRoleDetail>(mockTargetRoles[0]);
-  const [pathway, setPathway] = useState<PathwayStep[]>(selectedRole.learningPathway);
+  const searchParams = useSearchParams();
+  const roleParam = searchParams.get('role');
+  const initialRole =
+    mockTargetRoles.find((r) => r.id === roleParam) ?? mockTargetRoles[0];
+
+  const [selectedRoleId, setSelectedRoleId] = useState<string>(initialRole.id);
+  const [completedMap, setCompletedMap] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    mockTargetRoles.forEach((role) => {
+      role.learningPathway.forEach((step) => {
+        if (step.completed) {
+          initial[`${role.id}-${step.stepNumber}`] = true;
+        }
+      });
+    });
+    return initial;
+  });
+  const [enrolledRoleIds, setEnrolledRoleIds] = useState<string[]>([mockTargetRoles[0].id]);
+
+  // Sync if URL query parameter changes via navbar/footer links
+  const activeRoleId =
+    roleParam && mockTargetRoles.some((r) => r.id === roleParam)
+      ? roleParam
+      : selectedRoleId;
+
+  const selectedRole: TargetRoleDetail =
+    mockTargetRoles.find((r) => r.id === activeRoleId) ?? mockTargetRoles[0];
+
+  const pathway: PathwayStep[] = selectedRole.learningPathway.map((step) => ({
+    ...step,
+    completed: !!completedMap[`${selectedRole.id}-${step.stepNumber}`],
+  }));
 
   const handleSelectRole = (role: TargetRoleDetail) => {
-    setSelectedRole(role);
-    setPathway(role.learningPathway);
+    setSelectedRoleId(role.id);
   };
 
   const togglePathwayStep = (stepNumber: number) => {
-    setPathway((prev) =>
-      prev.map((step) =>
-        step.stepNumber === stepNumber ? { ...step, completed: !step.completed } : step
-      )
-    );
+    const key = `${selectedRole.id}-${stepNumber}`;
+    setCompletedMap((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const getStatusBadge = (status: RequiredSkillBreakdown['status']) => {
-    switch (status) {
-      case 'Met':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <CheckCircle2 className="w-3 h-3" />
-            Benchmark Met
-          </span>
-        );
-      case 'Developing':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <AlertTriangle className="w-3 h-3" />
-            Developing Gap
-          </span>
-        );
-      case 'Missing':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-            <Flame className="w-3 h-3 text-rose-400" />
-            Critical Gap
-          </span>
-        );
+  const getStepDestination = (step: PathwayStep): string => {
+    if (step.resourceType === 'Assessment Quiz') {
+      return `/app/assessments?skill=${encodeURIComponent(step.targetSkill)}`;
     }
+    if (step.resourceType === 'Project Lab') {
+      return '/app/coding?lang=python';
+    }
+    return `/app/skills`;
   };
+
+  const handleEnroll = () => {
+    if (!enrolledRoleIds.includes(selectedRole.id)) {
+      setEnrolledRoleIds((prev) => [...prev, selectedRole.id]);
+    }
+    const el = document.getElementById('roadmap-levels');
+    el?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const splitIndex = Math.max(1, Math.ceil(pathway.length / 2));
+  const levelGroups = [
+    {
+      level: 1,
+      title: 'Core Foundations & Practice',
+      description: `Build a solid foundation in ${selectedRole.roleTitle} essentials, verified diagnostics, and hands-on lab benchmarks.`,
+      steps: pathway.slice(0, splitIndex),
+    },
+    ...(pathway.slice(splitIndex).length > 0
+      ? [
+          {
+            level: 2,
+            title: 'Advanced Applied Readiness',
+            description: `Master applied system workflows, capstone evaluations, and interview-grade problem solving for ${selectedRole.roleTitle}.`,
+            steps: pathway.slice(splitIndex),
+          },
+        ]
+      : []),
+  ];
+
+  const completedCount = pathway.filter((s) => s.completed).length;
 
   return (
-    <div className="space-y-8">
-      {/* Selectable Target Roles Cards Header */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-emerald-400" />
-            Target Career Path & Match Intelligence
-          </h2>
-          <span className="text-xs text-slate-400">Select a target role to inspect gap analytics</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {mockTargetRoles.map((role) => {
-            const isSelected = selectedRole.id === role.id;
-            return (
-              <div
-                key={role.id}
-                onClick={() => handleSelectRole(role)}
-                className={`p-5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ${
-                  isSelected
-                    ? 'bg-slate-900 border-blue-500/50 shadow-xl shadow-blue-500/10 ring-1 ring-blue-500/30'
-                    : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
-                }`}
-              >
-                {/* Active Indicator Strip */}
-                {isSelected && (
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
-                )}
-
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold tracking-wider uppercase text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
-                      {role.category}
-                    </span>
-                    <h3 className="text-lg font-bold text-white mt-1.5">{role.roleTitle}</h3>
-                    <p className="text-xs text-slate-400">{role.salaryRange} • {role.industryDemand} Demand</p>
-                  </div>
-
-                  <div className="text-right">
-                    <span
-                      className={`inline-block text-xl font-extrabold px-3 py-1 rounded-xl ${
-                        role.matchScore >= 75
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : role.matchScore >= 60
-                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                      }`}
-                    >
-                      {role.matchScore}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">
-                    {role.requiredSkills.filter((s) => s.status === 'Met').length} / {role.requiredSkills.length} Benchmarks Met
+    <div className="bg-[#0C0A3E] text-white">
+      {/* Role Switcher Bar */}
+      <div className="bg-[#070528] border-b border-white/10">
+        <div className="max-w-[1160px] mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-white/65">
+            Select Career Roadmap:
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {mockTargetRoles.map((role) => {
+              const active = role.id === selectedRole.id;
+              return (
+                <button
+                  key={role.id}
+                  type="button"
+                  onClick={() => handleSelectRole(role)}
+                  className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-2 ${
+                    active
+                      ? 'bg-[#F5C63C] text-[#0C0A3E]'
+                      : 'bg-[#131052] text-white/80 border border-white/10 hover:border-[#F5C63C]/50'
+                  }`}
+                >
+                  <span>{role.roleTitle}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded ${
+                      active ? 'bg-[#0C0A3E] text-[#F5C63C]' : 'bg-white/10 text-[#F5C63C]'
+                    }`}
+                  >
+                    {role.matchScore}%
                   </span>
-                  <span className={`font-bold flex items-center gap-1 ${isSelected ? 'text-blue-400' : 'text-slate-400'}`}>
-                    {isSelected ? 'Active Selection' : 'Inspect Path →'}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Main Breakdown Area (2 Columns) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Required Skills Breakdown (7 Cols) */}
-        <div className="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-            <div>
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Target className="w-5 h-5 text-blue-400" />
-                Required Skills & Proficiency Breakdown
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Role: <strong className="text-white">{selectedRole.roleTitle}</strong> ({selectedRole.matchScore}% Compatibility)
-              </p>
+      {/* Full-Width Hero Banner */}
+      <section className="bg-sf-grid-dark border-b border-white/10 py-10 px-6">
+        <div className="max-w-[1160px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase text-white/75">
+              <Flag className="w-3.5 h-3.5 text-[#F5C63C]" />
+              <span>{selectedRole.category} • {selectedRole.salaryRange}</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              {selectedRole.roleTitle}
+            </h1>
+
+            <p className="text-sm text-white/80 max-w-2xl leading-relaxed">
+              {selectedRole.description}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="#certification"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/10 border border-white/15 text-xs font-semibold text-white hover:border-[#F5C63C]/50 transition"
+              >
+                <Award className="w-3.5 h-3.5 text-[#F5C63C]" />
+                Certification Available
+              </a>
+
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F5C63C] text-[#0C0A3E] text-xs font-extrabold">
+                <Star className="w-3.5 h-3.5 fill-[#0C0A3E]" />
+                4.8 ({selectedRole.matchScore}% Match)
+              </span>
+
+              <Link
+                href="/app/skills"
+                className="text-xs font-semibold text-[#F5C63C] underline underline-offset-4 hover:text-[#FFD24C]"
+              >
+                {selectedRole.industryDemand} Industry Demand • View Skill Matrix
+              </Link>
             </div>
           </div>
 
-          <div className="space-y-4">
-            {selectedRole.requiredSkills.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-xl bg-slate-950/80 border border-slate-800/80 hover:border-slate-700 transition"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-slate-100">{item.skillName}</span>
-                  </div>
-                  {getStatusBadge(item.status)}
-                </div>
-
-                {/* Progress Bar comparison */}
-                <div className="mt-3 space-y-1.5">
-                  <div className="flex justify-between text-xs font-medium">
-                    <span className="text-slate-400">
-                      Demonstrated: <strong className="text-slate-200">{item.currentScore}%</strong>
-                    </span>
-                    <span className="text-slate-400">
-                      Required Benchmark: <strong className="text-amber-400">{item.requiredScore}%</strong>
-                    </span>
-                  </div>
-
-                  <div className="w-full bg-slate-900 h-3 rounded-full border border-slate-800 relative overflow-hidden">
-                    {/* Current Score Bar */}
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        item.status === 'Met'
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                          : item.status === 'Developing'
-                          ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
-                          : 'bg-gradient-to-r from-rose-500 to-red-400'
-                      }`}
-                      style={{ width: `${item.currentScore}%` }}
-                    />
-                    {/* Target Benchmark Line Indicator */}
-                    <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-amber-400 shadow"
-                      style={{ left: `${item.requiredScore}%` }}
-                    />
-                  </div>
-                </div>
+          <div className="lg:col-span-4 bg-[#0C0A3E]/95 border border-white/15 rounded-xl p-5 shadow-2xl space-y-5">
+            <div className="grid grid-cols-3 divide-x divide-white/15 text-center">
+              <div className="px-2">
+                <BookOpen className="w-4 h-4 text-[#F5C63C] mx-auto mb-1.5" />
+                <p className="text-xs font-extrabold text-white">{pathway.length} Modules</p>
+                <p className="text-[10px] text-white/55">Courses</p>
               </div>
+              <div className="px-2">
+                <Clock className="w-4 h-4 text-[#F5C63C] mx-auto mb-1.5" />
+                <p className="text-xs font-extrabold text-white">14 Days</p>
+                <p className="text-[10px] text-white/55">Duration</p>
+              </div>
+              <div className="px-2">
+                <Lightbulb className="w-4 h-4 text-[#F5C63C] mx-auto mb-1.5" />
+                <p className="text-xs font-extrabold text-white">{selectedRole.requiredSkills.length} Skills</p>
+                <p className="text-[10px] text-white/55">Benchmarks</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleEnroll}
+              className="w-full py-3 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-extrabold text-sm transition shadow-lg shadow-[#F5C63C]/20"
+            >
+              {enrolledRoleIds.includes(selectedRole.id)
+                ? `Continue Roadmap (${completedCount}/${pathway.length})`
+                : 'Start Roadmap Now'}
+            </button>
+
+            <div className="flex items-center justify-center gap-2 text-[11px] text-white/70">
+              <Users className="w-3.5 h-3.5 text-[#F5C63C]" />
+              <span>367,763 learners already enrolled</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 2-Column Section: What you'll learn + Certificate Card */}
+      <section className="max-w-[1160px] mx-auto px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 bg-[#131052] border border-white/10 rounded-xl p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Lightbulb className="w-4 h-4 text-[#F5C63C]" />
+              What you&apos;ll learn &amp; Required Benchmarks
+            </h2>
+            <span className="text-xs font-semibold text-[#F5C63C]">
+              {selectedRole.requiredSkills.filter((s) => s.status === 'Met').length} /{' '}
+              {selectedRole.requiredSkills.length} Benchmarks Met
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {selectedRole.requiredSkills.map((skill) => (
+              <Link
+                key={skill.skillName}
+                href={`/app/assessments?skill=${encodeURIComponent(skill.skillName)}`}
+                className="p-3.5 rounded-lg bg-[#0C0A3E] border border-white/10 hover:border-[#F5C63C]/50 transition space-y-2 block"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-[#F5C63C] shrink-0 mt-0.5" />
+                    <span className="text-xs font-semibold text-white leading-snug">
+                      {skill.skillName}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
+                      skill.status === 'Met'
+                        ? 'bg-[#F5C63C] text-[#0C0A3E]'
+                        : 'bg-white/10 text-white/80'
+                    }`}
+                  >
+                    {skill.currentScore}% / {skill.requiredScore}%
+                  </span>
+                </div>
+
+                <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#F5C63C] rounded-full transition-all"
+                    style={{ width: `${skill.currentScore}%` }}
+                  />
+                </div>
+              </Link>
             ))}
           </div>
         </div>
 
-        {/* Right Column: Step-by-Step Personalized Learning Pathway (5 Cols) */}
-        <div className="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between space-y-6">
-          <div>
-            <div className="pb-4 border-b border-slate-800">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-400" />
-                Personalized Learning Pathway
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                AI-generated roadmap to close {selectedRole.roleTitle} skill gaps
-              </p>
+        {/* Certificate Card */}
+        <div
+          id="certification"
+          className="lg:col-span-4 bg-[#131052] border border-white/10 rounded-xl p-6 space-y-4"
+        >
+          <div className="bg-white text-[#0C0A3E] rounded-lg p-5 text-center space-y-2.5 shadow-md">
+            <div className="w-10 h-10 rounded-full bg-[#F5C63C]/25 border border-[#F5C63C] flex items-center justify-center mx-auto">
+              <Award className="w-5 h-5 text-[#0C0A3E]" />
             </div>
-
-            {/* Steps Timeline */}
-            <div className="mt-4 space-y-4">
-              {pathway.map((step) => (
-                <div
-                  key={step.stepNumber}
-                  onClick={() => togglePathwayStep(step.stepNumber)}
-                  className={`p-4 rounded-xl border transition cursor-pointer relative ${
-                    step.completed
-                      ? 'bg-slate-950/40 border-slate-800/60 opacity-60'
-                      : 'bg-slate-950/90 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <button
-                      type="button"
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold transition-all ${
-                        step.completed
-                          ? 'bg-emerald-500 text-slate-950'
-                          : 'bg-slate-800 text-slate-300 border border-slate-700'
-                      }`}
-                    >
-                      {step.completed ? <Check className="w-4 h-4 stroke-[3]" /> : step.stepNumber}
-                    </button>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
-                          {step.resourceType}
-                        </span>
-                        <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {step.duration}
-                        </span>
-                      </div>
-
-                      <h4
-                        className={`text-sm font-bold mt-1.5 ${
-                          step.completed ? 'line-through text-slate-400' : 'text-white'
-                        }`}
-                      >
-                        {step.title}
-                      </h4>
-                      <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <p className="text-xs font-extrabold text-[#0C0A3E]">
+              Certificate on Completion
+            </p>
+            <div className="space-y-1.5 pt-1">
+              <div className="h-2 w-3/4 mx-auto bg-[#0C0A3E]/10 rounded" />
+              <div className="h-2 w-1/2 mx-auto bg-[#0C0A3E]/10 rounded" />
+            </div>
+            <div className="pt-3 flex items-center justify-between text-[10px] font-semibold text-[#0C0A3E]/55 border-t border-[#E4E4EE]">
+              <span>SkillForge AI</span>
+              <span>Verified Credential</span>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-            <span className="text-xs text-slate-400">
-              Estimated Completion: <strong className="text-slate-200">14 Days</strong>
-            </span>
-            <button
-              onClick={() => alert(`Enrolled in ${selectedRole.roleTitle} Learning Roadmap!`)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-lg shadow-blue-600/30 transition flex items-center gap-1.5"
-            >
-              <span>Enroll in Pathway</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-white">Certification available</h3>
+            <p className="text-xs text-white/65 leading-relaxed">
+              On completing all modules in this {selectedRole.roleTitle} roadmap, you earn a verified completion certificate.
+            </p>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Level-by-Level Vertical Stepper Timeline */}
+      <section id="roadmap-levels" className="max-w-[820px] mx-auto px-6 py-8 space-y-12">
+        {levelGroups.map((group) => (
+          <div key={group.level} className="space-y-6">
+            <div className="flex items-start gap-4">
+              <div className="relative w-10 h-11 flex items-center justify-center shrink-0">
+                <Shield className="w-10 h-11 text-[#F5C63C] fill-[#F5C63C]" />
+                <span className="absolute text-sm font-black text-[#0C0A3E]">
+                  {group.level}
+                </span>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-[#F5C63C] uppercase tracking-wider">
+                  Level {group.level}
+                </p>
+                <h2 className="text-lg font-extrabold text-white">{group.title}</h2>
+                <p className="text-xs text-white/65 mt-1 leading-relaxed">
+                  {group.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="relative space-y-5">
+              {group.steps.map((step, idx) => {
+                const isLast = idx === group.steps.length - 1;
+                const Icon = step.resourceType === 'Project Lab' ? Wrench : BookOpen;
+                const destination = getStepDestination(step);
+                return (
+                  <div key={step.stepNumber} className="flex items-stretch gap-4 sm:gap-5">
+                    <div className="flex flex-col items-center shrink-0 w-10">
+                      <button
+                        type="button"
+                        onClick={() => togglePathwayStep(step.stepNumber)}
+                        title={step.completed ? 'Mark incomplete' : 'Mark complete'}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center border-2 z-10 transition ${
+                          step.completed
+                            ? 'bg-[#F5C63C] border-[#F5C63C] text-[#0C0A3E]'
+                            : 'bg-[#131052] border-[#F5C63C] text-[#F5C63C] hover:bg-[#F5C63C] hover:text-[#0C0A3E]'
+                        }`}
+                      >
+                        {step.completed ? (
+                          <CheckCircle2 className="w-4 h-4" />
+                        ) : (
+                          <Icon className="w-4 h-4" />
+                        )}
+                      </button>
+                      {!isLast && (
+                        <div className="w-7 flex-1 min-h-[28px] roadmap-chevron-track rounded-b my-1" />
+                      )}
+                    </div>
+
+                    <div
+                      className={`flex-1 bg-[#131052] border rounded-xl p-5 transition ${
+                        step.completed
+                          ? 'border-[#F5C63C]/50'
+                          : 'border-white/10 hover:border-[#F5C63C]/35'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                          <Link href={destination} className="flex items-center gap-2 group">
+                            <h3 className="text-sm sm:text-base font-bold text-[#F5C63C] group-hover:underline">
+                              {step.title}
+                            </h3>
+                            <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-white/75 group-hover:bg-[#F5C63C] group-hover:text-[#0C0A3E] transition">
+                              <ArrowUpRight className="w-3 h-3" />
+                            </span>
+                          </Link>
+                          <p className="text-xs text-white/60 mt-1">
+                            {step.resourceType} • {step.duration}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => togglePathwayStep(step.stepNumber)}
+                            className={`px-3 py-1.5 rounded-md text-xs font-bold border transition ${
+                              step.completed
+                                ? 'bg-white/10 text-[#F5C63C] border-[#F5C63C]/40'
+                                : 'bg-transparent text-white/70 border-white/20 hover:border-[#F5C63C]'
+                            }`}
+                          >
+                            {step.completed ? 'Done ✓' : 'Mark Done'}
+                          </button>
+                          <Link
+                            href={destination}
+                            className="px-4 py-1.5 rounded-md text-xs font-extrabold bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] transition"
+                          >
+                            Start
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 pt-4 border-t border-white/10 pl-3 border-l-2 border-l-white/15 space-y-2.5 ml-1">
+                        <div className="flex items-center gap-2.5 text-xs text-white/85">
+                          <span className="w-2 h-2 rounded-full bg-[#F5C63C] shrink-0" />
+                          <span>Target Skill: {step.targetSkill}</span>
+                        </div>
+                        <div className="flex items-start gap-2.5 text-xs text-white/70">
+                          <span className="w-2 h-2 rounded-full bg-white/30 shrink-0 mt-1.5" />
+                          <span className="leading-relaxed">{step.description}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <TestimonialsAndFaq dark />
     </div>
   );
 };

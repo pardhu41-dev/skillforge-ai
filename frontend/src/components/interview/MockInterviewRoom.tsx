@@ -234,22 +234,22 @@ export const MockInterviewRoom: React.FC = () => {
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 lg:p-8 shadow-xl space-y-6">
+    <div className="bg-[#0C0A3E] text-white border border-[#F5C63C]/20 rounded-xl p-6 lg:p-8 shadow-sm space-y-6">
       {!interviewStarted ? (
         /* Role Selection Stage */
         <div className="space-y-6">
-          <div className="pb-5 border-b border-slate-800">
-            <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
-              <Bot className="w-7 h-7 text-indigo-400" />
+          <div className="pb-5 border-b border-white/10">
+            <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+              <Bot className="w-6 h-6 text-[#F5C63C]" />
               AI Mock Interview Simulator with Live Computer Vision
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-white/65 mt-1">
               Real-time video posture tracking, eye-contact detection, and vocal volume modulation analysis
             </p>
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider text-[11px]">
+            <h3 className="text-[11px] font-bold text-[#F5C63C] uppercase tracking-wider">
               Select Target Interview Track:
             </h3>
 
@@ -260,25 +260,25 @@ export const MockInterviewRoom: React.FC = () => {
                   <div
                     key={role.id}
                     onClick={() => setSelectedRole(role)}
-                    className={`p-5 rounded-2xl border transition cursor-pointer relative overflow-hidden ${
+                    className={`p-5 rounded-xl border transition cursor-pointer relative overflow-hidden ${
                       isSelected
-                        ? 'bg-slate-950 border-indigo-500 shadow-xl ring-1 ring-indigo-500/40'
-                        : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                        ? 'bg-[#131052] border-[#F5C63C] ring-1 ring-[#F5C63C]/40'
+                        : 'bg-[#070528] border-white/10 hover:border-white/30'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#0C0A3E] bg-[#F5C63C] px-2 py-0.5 rounded">
                         {role.type}
                       </span>
-                      <span className="text-xs text-slate-400 font-semibold">
+                      <span className="text-xs text-white/60 font-semibold">
                         {role.questions.length} Questions
                       </span>
                     </div>
 
                     <h4 className="text-base font-bold text-white mt-2">{role.roleTitle}</h4>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{role.description}</p>
+                    <p className="text-xs text-white/65 mt-1 leading-relaxed">{role.description}</p>
 
-                    <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs font-bold text-indigo-400 flex items-center justify-between">
+                    <div className="mt-4 pt-3 border-t border-white/10 text-xs font-bold text-[#F5C63C] flex items-center justify-between">
                       <span>{isSelected ? 'Selected' : 'Select Track'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
@@ -288,10 +288,10 @@ export const MockInterviewRoom: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex justify-end">
+          <div className="pt-4 border-t border-white/10 flex justify-end">
             <button
               onClick={() => setInterviewStarted(true)}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition flex items-center gap-2"
+              className="px-6 py-3 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-extrabold text-sm transition flex items-center gap-2"
             >
               <Video className="w-4 h-4" />
               <span>Launch Webcam Interview Room</span>
@@ -303,63 +303,60 @@ export const MockInterviewRoom: React.FC = () => {
         /* Active Interview Stage with Live Webcam & Vision Overlays */
         <div className="space-y-6">
           {/* Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
             <div>
-              <span className="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded border border-indigo-500/20">
+              <span className="text-xs font-bold text-[#0C0A3E] bg-[#F5C63C] px-2.5 py-0.5 rounded">
                 Track: {selectedRole.roleTitle}
               </span>
-              <h2 className="text-lg font-extrabold text-white mt-1">
+              <h2 className="text-lg font-extrabold text-white mt-1.5">
                 Question {currentQuestionIdx + 1} of {selectedRole.questions.length}
               </h2>
             </div>
 
             {/* Real-time Telemetry Bar */}
-            <div className="flex items-center gap-3 bg-slate-950 px-4 py-2 rounded-xl border border-slate-800">
-              <div className="text-center border-r border-slate-800 pr-3">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Speaking Pace</span>
-                <span className="text-xs font-bold text-emerald-400 font-mono">{wpm} WPM</span>
+            <div className="flex items-center gap-3 bg-[#070528] px-4 py-2 rounded-lg border border-white/15">
+              <div className="text-center border-r border-white/10 pr-3">
+                <span className="text-[10px] text-white/60 uppercase font-semibold block">Speaking Pace</span>
+                <span className="text-xs font-bold text-[#F5C63C] font-mono">{wpm} WPM</span>
               </div>
-              <div className="text-center border-r border-slate-800 pr-3">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Fillers</span>
-                <span className={`text-xs font-bold font-mono ${fillerCount > 3 ? 'text-amber-400' : 'text-slate-200'}`}>
+              <div className="text-center border-r border-white/10 pr-3">
+                <span className="text-[10px] text-white/60 uppercase font-semibold block">Fillers</span>
+                <span className={`text-xs font-bold font-mono ${fillerCount > 3 ? 'text-[#F5C63C]' : 'text-white'}`}>
                   {fillerCount} Detected
                 </span>
               </div>
               <div className="text-center">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block font-sans">Answer Relevance</span>
-                <span className="text-xs font-bold text-blue-400 font-mono">{relevanceScore}%</span>
+                <span className="text-[10px] text-white/60 uppercase font-semibold block font-sans">Answer Relevance</span>
+                <span className="text-xs font-bold text-[#F5C63C] font-mono">{relevanceScore}%</span>
               </div>
             </div>
           </div>
 
-          {/* Two-Column Area: Left Question & Input (7 Cols) vs Right Live Webcam Preview (5 Cols) */}
+          {/* Two-Column Area */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: AI Question & Answer Text Area */}
             <div className="lg:col-span-7 space-y-4">
-              {/* AI Question Box */}
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950/40 to-slate-950 border border-slate-800 space-y-3">
+              <div className="p-5 rounded-xl bg-[#131052] border border-[#F5C63C]/25 space-y-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">
+                  <div className="w-7 h-7 rounded-md bg-[#F5C63C] flex items-center justify-center text-[#0C0A3E] text-xs font-extrabold">
                     AI
                   </div>
-                  <span className="text-xs font-bold text-indigo-300">Interviewer Prompt:</span>
+                  <span className="text-xs font-bold text-[#F5C63C]">Interviewer Prompt:</span>
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-white leading-relaxed">
                   &quot;{currentQuestion.question}&quot;
                 </h3>
               </div>
 
-              {/* Answer Text Area & Sample Inserter */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                    <Mic className="w-4 h-4 text-blue-400" />
+                  <label className="text-xs font-bold text-white/90 flex items-center gap-2">
+                    <Mic className="w-4 h-4 text-[#F5C63C]" />
                     Speak or Type Your Answer:
                   </label>
 
                   <button
                     onClick={() => setUserAnswerText((prev) => prev + " Actually, I would start by inspecting the query execution plan with EXPLAIN...")}
-                    className="text-xs font-semibold text-blue-400 hover:text-blue-300"
+                    className="text-xs font-bold text-[#F5C63C] hover:underline"
                   >
                     + Insert Sample Response
                   </button>
@@ -369,15 +366,13 @@ export const MockInterviewRoom: React.FC = () => {
                   value={userAnswerText}
                   onChange={(e) => setUserAnswerText(e.target.value)}
                   placeholder="State your answer clearly using technical concepts..."
-                  className="w-full h-44 bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 leading-relaxed resize-none font-sans"
+                  className="w-full h-44 bg-[#070528] border border-white/15 rounded-xl p-4 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#F5C63C] leading-relaxed resize-none font-sans"
                 />
               </div>
             </div>
 
-            {/* Right Column: Live Webcam Stream & Vision Overlays (5 Cols) */}
-            <div className="lg:col-span-5 bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-4 relative overflow-hidden">
-              {/* Video Window */}
-              <div className="relative w-full h-56 bg-slate-900 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center">
+            <div className="lg:col-span-5 bg-[#070528] rounded-xl border border-white/15 p-4 space-y-4 relative overflow-hidden">
+              <div className="relative w-full h-56 bg-[#0C0A3E] rounded-lg overflow-hidden border border-white/10 flex items-center justify-center">
                 {isCameraOn ? (
                   <video
                     ref={videoRef}
@@ -388,48 +383,33 @@ export const MockInterviewRoom: React.FC = () => {
                   />
                 ) : (
                   <div className="text-center space-y-2">
-                    <CameraOff className="w-8 h-8 text-slate-500 mx-auto" />
-                    <p className="text-xs text-slate-400">Camera Feed Paused</p>
+                    <CameraOff className="w-8 h-8 text-white/40 mx-auto" />
+                    <p className="text-xs text-white/60">Camera Feed Paused</p>
                   </div>
                 )}
 
-                {/* Computer Vision Real-Time Overlays */}
                 <div className="absolute top-2 left-2 space-y-1.5 z-10">
-                  {/* Eye Contact Overlay */}
-                  <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md border ${
-                    eyeContactStatus === 'Centered'
-                      ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
-                      : 'bg-amber-950/70 border-amber-500/40 text-amber-300'
-                  }`}>
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold backdrop-blur-md border bg-[#0C0A3E]/80 border-[#F5C63C]/40 text-[#F5C63C]">
                     <Eye className="w-3 h-3" />
                     <span>Eye Contact: {eyeContactStatus} ({eyeContactPercent}%)</span>
                   </div>
 
-                  {/* Posture Overlay */}
-                  <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md border ${
-                    postureStatus === 'Upright & Professional'
-                      ? 'bg-blue-950/70 border-blue-500/40 text-blue-300'
-                      : 'bg-rose-950/70 border-rose-500/40 text-rose-300'
-                  }`}>
-                    <UserCheck className="w-3 h-3" />
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold backdrop-blur-md border bg-[#0C0A3E]/80 border-white/25 text-white">
+                    <UserCheck className="w-3 h-3 text-[#F5C63C]" />
                     <span>Posture: {postureStatus}</span>
                   </div>
 
-                  {/* Hand Gestures Overlay */}
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md border bg-slate-950/70 border-slate-700 text-slate-300">
-                    <Activity className="w-3 h-3 text-cyan-400" />
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-bold backdrop-blur-md border bg-[#0C0A3E]/80 border-white/20 text-white/90">
+                    <Activity className="w-3 h-3 text-[#F5C63C]" />
                     <span>Gestures: {handGestureStatus}</span>
                   </div>
                 </div>
 
-
-
-                {/* Camera & Mic Toggle Overlay */}
                 <div className="absolute bottom-2 right-2 flex items-center gap-2 z-10">
                   <button
                     onClick={toggleCamera}
-                    className={`p-2 rounded-xl backdrop-blur-md border transition ${
-                      isCameraOn ? 'bg-slate-900/80 border-slate-700 text-white' : 'bg-rose-600/80 border-rose-500 text-white'
+                    className={`p-2 rounded-lg backdrop-blur-md border transition ${
+                      isCameraOn ? 'bg-[#0C0A3E]/85 border-white/25 text-white' : 'bg-[#F5C63C] border-[#F5C63C] text-[#0C0A3E]'
                     }`}
                   >
                     {isCameraOn ? <Camera className="w-4 h-4" /> : <CameraOff className="w-4 h-4" />}
@@ -437,8 +417,8 @@ export const MockInterviewRoom: React.FC = () => {
 
                   <button
                     onClick={toggleMic}
-                    className={`p-2 rounded-xl backdrop-blur-md border transition ${
-                      isMicOn ? 'bg-slate-900/80 border-slate-700 text-white' : 'bg-rose-600/80 border-rose-500 text-white'
+                    className={`p-2 rounded-lg backdrop-blur-md border transition ${
+                      isMicOn ? 'bg-[#0C0A3E]/85 border-white/25 text-white' : 'bg-[#F5C63C] border-[#F5C63C] text-[#0C0A3E]'
                     }`}
                   >
                     {isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
@@ -446,19 +426,18 @@ export const MockInterviewRoom: React.FC = () => {
                 </div>
               </div>
 
-              {/* Live Voice Modulation Bar */}
-              <div className="space-y-2 p-3 bg-slate-900/80 rounded-xl border border-slate-800/80">
+              <div className="space-y-2 p-3 bg-[#131052] rounded-lg border border-white/10">
                 <div className="flex justify-between items-center text-xs font-semibold">
-                  <span className="text-slate-300 flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                    Vocal Pitch & Volume Modulation
+                  <span className="text-white/85 flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5 text-[#F5C63C]" />
+                    Vocal Pitch &amp; Volume Modulation
                   </span>
-                  <span className="text-cyan-400 font-mono">{audioVolumeLevel}% Vol</span>
+                  <span className="text-[#F5C63C] font-mono">{audioVolumeLevel}% Vol</span>
                 </div>
 
-                <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800 flex items-center p-0.5">
+                <div className="w-full bg-[#070528] h-2.5 rounded-full overflow-hidden border border-white/10 flex items-center p-0.5">
                   <div
-                    className="bg-gradient-to-r from-cyan-500 via-blue-500 to-emerald-400 h-full rounded-full transition-all duration-150"
+                    className="bg-[#F5C63C] h-full rounded-full transition-all duration-150"
                     style={{ width: `${audioVolumeLevel}%` }}
                   />
                 </div>
@@ -466,18 +445,17 @@ export const MockInterviewRoom: React.FC = () => {
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-800 flex justify-between items-center">
+          <div className="pt-4 border-t border-white/10 flex justify-between items-center">
             <button
               onClick={handleRestart}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition"
+              className="px-4 py-2 rounded-lg bg-[#070528] border border-white/20 text-white/80 text-xs font-semibold hover:border-[#F5C63C] transition"
             >
               Exit Interview
             </button>
 
             <button
               onClick={handleNextQuestion}
-              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition flex items-center gap-1.5"
+              className="px-6 py-2.5 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-extrabold text-xs transition flex items-center gap-1.5"
             >
               <Check className="w-4 h-4 stroke-[3]" />
               <span>{currentQuestionIdx < selectedRole.questions.length - 1 ? 'Complete Answer & Next' : 'Complete Interview & View Scorecard'}</span>
@@ -487,81 +465,77 @@ export const MockInterviewRoom: React.FC = () => {
       ) : (
         /* Post-Interview Multi-Dimensional Scorecard */
         <div className="space-y-6">
-          <div className="flex items-center justify-between pb-5 border-b border-slate-800">
+          <div className="flex items-center justify-between pb-5 border-b border-white/10">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0C0A3E] bg-[#F5C63C] px-3 py-1 rounded">
                 <CheckCircle2 className="w-4 h-4" />
                 Multi-Dimensional Interview Completed
               </div>
-              <h2 className="text-2xl font-extrabold text-white mt-2">
-                Interview Dimension Breakdown & Vision Analytics
+              <h2 className="text-xl font-extrabold text-white mt-2">
+                Interview Dimension Breakdown &amp; Vision Analytics
               </h2>
             </div>
 
             <button
               onClick={handleRestart}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5"
+              className="px-4 py-2 rounded-lg bg-[#131052] hover:bg-[#191566] border border-[#F5C63C]/40 text-[#F5C63C] text-xs font-bold transition flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Retake Interview
             </button>
           </div>
 
-          {/* Dimension Grid (4 Metric Cards) */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 text-center">
-              <p className="text-xs text-slate-400 font-semibold uppercase">Overall Interview Score</p>
-              <h3 className="text-4xl font-extrabold text-white mt-1">{scorecard?.overallScore} / 100</h3>
-              <p className="text-xs text-emerald-400 mt-1">Shortlist Qualified</p>
+            <div className="bg-[#070528] p-5 rounded-xl border border-[#F5C63C]/30 text-center">
+              <p className="text-xs text-white/60 font-semibold uppercase">Overall Interview Score</p>
+              <h3 className="text-4xl font-extrabold text-[#F5C63C] mt-1">{scorecard?.overallScore} / 100</h3>
+              <p className="text-xs text-white/75 mt-1">Shortlist Qualified</p>
             </div>
 
-            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 text-center">
-              <p className="text-xs text-slate-400 font-semibold uppercase">Technical Accuracy</p>
-              <h3 className="text-3xl font-extrabold text-emerald-400 mt-1">{scorecard?.technicalAccuracy}%</h3>
-              <p className="text-xs text-slate-400 mt-1">Concept Mastery</p>
+            <div className="bg-[#070528] p-5 rounded-xl border border-white/10 text-center">
+              <p className="text-xs text-white/60 font-semibold uppercase">Technical Accuracy</p>
+              <h3 className="text-3xl font-extrabold text-white mt-1">{scorecard?.technicalAccuracy}%</h3>
+              <p className="text-xs text-white/60 mt-1">Concept Mastery</p>
             </div>
 
-            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 text-center">
-              <p className="text-xs text-slate-400 font-semibold uppercase">Eye Contact & Posture</p>
-              <h3 className="text-3xl font-extrabold text-cyan-400 mt-1">{scorecard?.eyeContactPercent}%</h3>
-              <p className="text-xs text-slate-400 mt-1">Camera Engagement</p>
+            <div className="bg-[#070528] p-5 rounded-xl border border-white/10 text-center">
+              <p className="text-xs text-white/60 font-semibold uppercase">Eye Contact &amp; Posture</p>
+              <h3 className="text-3xl font-extrabold text-[#F5C63C] mt-1">{scorecard?.eyeContactPercent}%</h3>
+              <p className="text-xs text-white/60 mt-1">Camera Engagement</p>
             </div>
 
-            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 text-center">
-              <p className="text-xs text-slate-400 font-semibold uppercase">Speech & Modulation</p>
-              <h3 className="text-3xl font-extrabold text-indigo-400 mt-1">{scorecard?.wpmAverage} WPM</h3>
-              <p className="text-xs text-slate-400 mt-1">Ideal Speech Pace</p>
+            <div className="bg-[#070528] p-5 rounded-xl border border-white/10 text-center">
+              <p className="text-xs text-white/60 font-semibold uppercase">Speech &amp; Modulation</p>
+              <h3 className="text-3xl font-extrabold text-white mt-1">{scorecard?.wpmAverage} WPM</h3>
+              <p className="text-xs text-white/60 mt-1">Ideal Speech Pace</p>
             </div>
           </div>
 
-          {/* Detailed Feedback Sections */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Key Strengths */}
-            <div className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-3">
-              <h4 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+            <div className="p-5 bg-[#070528] rounded-xl border border-white/10 space-y-3">
+              <h4 className="text-sm font-bold text-[#F5C63C] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" />
-                Demonstrated Vision & Vocal Strengths
+                Demonstrated Vision &amp; Vocal Strengths
               </h4>
-              <ul className="space-y-2 text-xs text-slate-300">
+              <ul className="space-y-2 text-xs text-white/85">
                 {scorecard?.strengths.map((str, idx) => (
-                  <li key={idx} className="flex items-start gap-2 bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-emerald-400 font-bold">•</span>
+                  <li key={idx} className="flex items-start gap-2 bg-[#131052] p-2.5 rounded-lg border border-white/10">
+                    <span className="text-[#F5C63C] font-bold">•</span>
                     <span>{str}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Areas for Improvement */}
-            <div className="p-5 bg-slate-950 rounded-2xl border border-slate-800 space-y-3">
-              <h4 className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4" />
+            <div className="p-5 bg-[#070528] rounded-xl border border-white/10 space-y-3">
+              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#F5C63C]" />
                 Priority Coaching Improvements
               </h4>
-              <ul className="space-y-2 text-xs text-slate-300">
+              <ul className="space-y-2 text-xs text-white/85">
                 {scorecard?.improvements.map((imp, idx) => (
-                  <li key={idx} className="flex items-start gap-2 bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                    <span className="text-amber-400 font-bold">•</span>
+                  <li key={idx} className="flex items-start gap-2 bg-[#131052] p-2.5 rounded-lg border border-white/10">
+                    <span className="text-[#F5C63C] font-bold">•</span>
                     <span>{imp}</span>
                   </li>
                 ))}

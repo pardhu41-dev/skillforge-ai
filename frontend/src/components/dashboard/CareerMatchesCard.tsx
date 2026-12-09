@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Briefcase, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import { CareerMatch } from '@/lib/mockData';
 
@@ -10,19 +11,19 @@ interface CareerMatchesCardProps {
 
 export const CareerMatchesCard: React.FC<CareerMatchesCardProps> = ({ matches }) => {
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-lg flex flex-col h-full">
+    <div className="bg-white border border-[#E4E4EE] rounded-lg p-5 shadow-xs flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+      <div className="flex items-center justify-between pb-4 border-b border-[#E4E4EE]">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-base font-bold text-[#0C0A3E] flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-[#0C0A3E]" />
             Active Career Matches
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[#0C0A3E]/60 mt-0.5">
             Role alignment powered by real-time skill evidence
           </p>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-lg border border-emerald-500/20">
+        <span className="text-[11px] font-bold px-2.5 py-1 bg-[#F5C63C]/25 text-[#0C0A3E] rounded">
           3 Roles Analyzed
         </span>
       </div>
@@ -32,37 +33,38 @@ export const CareerMatchesCard: React.FC<CareerMatchesCardProps> = ({ matches })
         {matches.map((item) => (
           <div
             key={item.id}
-            className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition group"
+            className="p-4 rounded-lg bg-[#F7F7FA]/70 border border-[#E4E4EE] hover:border-[#0C0A3E]/30 transition group"
           >
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[#0C0A3E] flex flex-wrap items-center gap-2">
                   {item.title}
-                  <span className="text-xs font-medium text-slate-400 font-normal">
+                  <span className="text-xs font-medium text-[#0C0A3E]/55">
                     ({item.salaryRange})
                   </span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">{item.company} • {item.openings} Openings</p>
+                <p className="text-xs text-[#0C0A3E]/60 mt-0.5">
+                  {item.company} • {item.openings} Openings
+                </p>
               </div>
 
-              {/* Match Score Badge */}
-              <div className="text-right">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-blue-600/20 to-emerald-500/20 border border-blue-500/30 rounded-xl text-xs font-bold text-blue-300">
-                  <span>{item.matchScore}% Match</span>
-                </div>
+              <div className="shrink-0">
+                <span className="inline-flex items-center px-2.5 py-1 bg-[#0C0A3E] text-[#F5C63C] rounded text-xs font-extrabold">
+                  {item.matchScore}% Match
+                </span>
               </div>
             </div>
 
             {/* Top Gaps Pills */}
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-slate-400 text-[11px] font-semibold flex items-center gap-1">
-                <AlertCircle className="w-3 h-3 text-amber-400" />
+              <span className="text-[#0C0A3E]/70 text-[11px] font-semibold flex items-center gap-1">
+                <AlertCircle className="w-3 h-3 text-[#D4A61E]" />
                 Key Gaps:
               </span>
               {item.topGaps.map((gap, idx) => (
                 <span
                   key={idx}
-                  className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 text-[11px] border border-amber-500/20 font-medium"
+                  className="px-2 py-0.5 rounded bg-[#F5C63C]/25 text-[#0C0A3E] text-[11px] font-semibold"
                 >
                   {gap}
                 </span>
@@ -70,27 +72,36 @@ export const CareerMatchesCard: React.FC<CareerMatchesCardProps> = ({ matches })
             </div>
 
             {/* Action Row */}
-            <div className="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center justify-between">
-              <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                <CheckCircle className="w-3 h-3 text-emerald-400" />
+            <div className="mt-3.5 pt-3 border-t border-[#E4E4EE] flex items-center justify-between">
+              <div className="flex items-center gap-1 text-[11px] text-[#0C0A3E]/70">
+                <CheckCircle className="w-3 h-3 text-[#0C0A3E]" />
                 <span>Strengths: {item.keyStrengths.slice(0, 2).join(', ')}</span>
               </div>
 
-              <button className="flex items-center gap-1 text-xs font-bold text-blue-400 hover:text-blue-300 transition group/btn">
+              <Link
+                href={
+                  item.title.toLowerCase().includes('analyst')
+                    ? '/app/career?role=role-data-analyst'
+                    : item.title.toLowerCase().includes('ai') || item.title.toLowerCase().includes('ml')
+                    ? '/app/career?role=role-ml-engineer'
+                    : '/app/career?role=role-fullstack-dev'
+                }
+                className="flex items-center gap-1 text-xs font-bold text-[#0C0A3E] hover:text-[#D4A61E] transition group/btn"
+              >
                 <span>Start Roadmap</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
-              </button>
+              </Link>
             </div>
           </div>
         ))}
       </div>
 
       {/* Footer */}
-      <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-        <span>Updated daily based on your learning telemetry</span>
-        <button className="text-blue-400 hover:text-blue-300 font-semibold">
-          Explore All Job Requirements →
-        </button>
+      <div className="pt-3 border-t border-[#E4E4EE] flex items-center justify-between text-xs text-[#0C0A3E]/60">
+        <span>Updated daily based on learning telemetry</span>
+        <Link href="/app/career" className="text-[#0C0A3E] font-bold underline decoration-[#F5C63C] decoration-2 underline-offset-4">
+          Explore All Roadmaps →
+        </Link>
       </div>
     </div>
   );

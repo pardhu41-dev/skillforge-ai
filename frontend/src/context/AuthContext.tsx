@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-const API_BASE = 'http://localhost:8000/api/v1';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,6 +74,32 @@ interface AuthContextType {
   demoLogin: () => void;
 }
 
+const DEMO_TOKEN = 'demo_jwt_token_saradhi';
+
+const DEFAULT_DEMO_STUDENT: StudentProfile = {
+  id: 1,
+  email: 'saradhi@skillforge.ai',
+  full_name: 'G. P. P. Saradhi',
+  name: 'G. P. P. Saradhi',
+  college: 'Vasireddy Venkatadri Institute of Technology, Nambur',
+  branch: 'B.Tech AI & DS',
+  semester: '4-1',
+  cgpa: 8.8,
+  target_role: 'Machine Learning Engineer',
+  study_hours: 3,
+  xp: 1250,
+  streak_days: 5,
+  level: 'Level 4 - Advanced Apprentice',
+  onboarding_complete: true,
+  skills: [
+    { name: 'Python', category: 'Programming', self_declared: 80, demonstrated_score: 85, status: 'Verified' },
+    { name: 'SQL', category: 'Database', self_declared: 70, demonstrated_score: 75, status: 'Developing' },
+    { name: 'Statistics', category: 'Mathematics', self_declared: 60, demonstrated_score: 65, status: 'Developing' },
+    { name: 'Machine Learning', category: 'AI / ML', self_declared: 60, demonstrated_score: 60, status: 'Developing' },
+    { name: 'Power BI', category: 'Analytics', self_declared: 50, demonstrated_score: 50, status: 'Priority Gap' },
+  ],
+};
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,27 +111,80 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // ── Hydrate from localStorage on mount ───────────────────────────────────
   useEffect(() => {
-    const savedToken = localStorage.getItem('skillforge_token');
-    if (savedToken) {
-      // Validate token by calling /me
-      fetch(`${API_BASE}/auth/me`, {
-        headers: { Authorization: `Bearer ${savedToken}` },
-      })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((data) => {
+    let active = true;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+    async function hydrate() {
+      try {
+        const savedToken = localStorage.getItem('skillforge_token');
+        const savedUserRaw = localStorage.getItem('skillforge_user');
+
+        if (!savedToken) {
+          if (active) setIsLoading(false);
+          return;
+        }
+
+        // Demo session: hydrate immediately without requiring backend server
+        if (savedToken === DEMO_TOKEN) {
+          let parsedUser = DEFAULT_DEMO_STUDENT;
+          if (savedUserRaw) {
+            try {
+              parsedUser = JSON.parse(savedUserRaw) as StudentProfile;
+            } catch {
+              parsedUser = DEFAULT_DEMO_STUDENT;
+            }
+          }
+          if (active) {
+            setToken(savedToken);
+            setStudent(parsedUser);
+            setIsLoading(false);
+          }
+          return;
+        }
+
+        const r = await fetch(`${API_BASE}/auth/me`, {
+          headers: { Authorization: `Bearer ${savedToken}` },
+          signal: controller.signal,
+        });
+        if (!r.ok) throw new Error('Unauthorized');
+        const data = await r.json();
+        if (active) {
           setToken(savedToken);
           setStudent(data.student);
           localStorage.setItem('skillforge_user', JSON.stringify(data.student));
-        })
-        .catch(() => {
-          // Token invalid — clear storage
+        }
+      } catch {
+        // Fallback: if backend is unreachable but savedUser exists, keep local session; otherwise clear invalid token
+        const savedToken = localStorage.getItem('skillforge_token');
+        const savedUserRaw = localStorage.getItem('skillforge_user');
+        if (savedToken && savedUserRaw) {
+          try {
+            const parsed = JSON.parse(savedUserRaw) as StudentProfile;
+            if (active) {
+              setToken(savedToken);
+              setStudent(parsed);
+            }
+          } catch {
+            localStorage.removeItem('skillforge_token');
+            localStorage.removeItem('skillforge_user');
+          }
+        } else {
           localStorage.removeItem('skillforge_token');
           localStorage.removeItem('skillforge_user');
-        })
-        .finally(() => setIsLoading(false));
-    } else {
-      setIsLoading(false);
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        if (active) setIsLoading(false);
+      }
     }
+
+    hydrate();
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, []);
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -125,7 +204,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (!token) return;
+    if (!token || token === DEMO_TOKEN) return;
     try {
       const res = await fetch(`${API_BASE}/auth/me`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -144,32 +223,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const sendOtp = async (email: string): Promise<{ success: boolean; message: string }> => {
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       const res = await fetch(`${API_BASE}/auth/send-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: normalizedEmail }),
       });
       if (res.ok) {
         const data = await res.json();
         return { success: true, message: data.message || 'OTP sent to your email' };
       }
-      const err = await res.json();
-      return { success: false, message: err.detail || 'Failed to send OTP' };
+      let detail = 'Failed to send OTP';
+      try {
+        const err = await res.json();
+        detail = err.detail || detail;
+      } catch {
+        // non-JSON response
+      }
+      return { success: false, message: detail };
     } catch {
-      return { success: false, message: 'Unable to connect to authentication server.' };
+      return { success: false, message: 'Unable to connect to authentication server on port 8000.' };
     }
   };
 
   const verifyOtp = async (email: string, otp: string) => {
     try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const normalizedOtp = otp.replace(/\D/g, '').trim();
       const res = await fetch(`${API_BASE}/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email: normalizedEmail, otp: normalizedOtp }),
       });
       if (!res.ok) {
-        const err = await res.json();
-        return { success: false as const, message: err.detail || 'Invalid OTP' };
+        let detail = 'Invalid OTP';
+        try {
+          const err = await res.json();
+          detail = err.detail || detail;
+        } catch {
+          // non-JSON response
+        }
+        return { success: false as const, message: detail };
       }
       const data = await res.json();
       if (data.registered) {
@@ -184,7 +278,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
     } catch {
-      return { success: false as const, message: 'Unable to connect to authentication server.' };
+      return { success: false as const, message: 'Unable to connect to authentication server on port 8000.' };
     }
   };
 
@@ -230,32 +324,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // ── Legacy: demoLogin ────────────────────────────────────────────────────
 
-  const demoLogin = () => {
-    const demoStudent: StudentProfile = {
-      id: 1,
-      email: 'saradhi@skillforge.ai',
-      full_name: 'G. P. P. Saradhi',
-      name: 'G. P. P. Saradhi',
-      college: 'KL University',
-      branch: 'B.Tech AI & DS',
-      semester: '4-1',
-      cgpa: 8.8,
-      target_role: 'Machine Learning Engineer',
-      study_hours: 3,
-      xp: 1250,
-      streak_days: 5,
-      level: 'Level 4 - Advanced Apprentice',
-      onboarding_complete: true,
-      skills: [
-        { name: 'Python', category: 'Programming', self_declared: 80, demonstrated_score: 85, status: 'Declared' },
-        { name: 'SQL', category: 'Database', self_declared: 70, demonstrated_score: 75, status: 'Declared' },
-        { name: 'Statistics', category: 'Mathematics', self_declared: 60, demonstrated_score: 65, status: 'Declared' },
-        { name: 'Machine Learning', category: 'AI / ML', self_declared: 60, demonstrated_score: 60, status: 'Declared' },
-        { name: 'Power BI', category: 'Analytics', self_declared: 50, demonstrated_score: 50, status: 'Declared' },
-      ],
-    };
-    login('demo_jwt_token_saradhi', demoStudent);
-  };
+  const demoLogin = useCallback(() => {
+    login(DEMO_TOKEN, DEFAULT_DEMO_STUDENT);
+  }, [login]);
 
   return (
     <AuthContext.Provider

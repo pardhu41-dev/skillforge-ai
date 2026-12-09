@@ -1,5 +1,8 @@
+import json
 import random
 import logging
+import tempfile
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Any
 from fastapi import APIRouter, HTTPException, Depends, status, BackgroundTasks
@@ -21,14 +24,9 @@ security_scheme = HTTPBearer(auto_error=False)
 
 logger = logging.getLogger("uvicorn")
 
-# In-memory OTP storage: email -> { "otp": str, "expires_at": datetime }
-otp_store: Dict[str, Dict[str, Any]] = {}
+STORE_PATH = Path(tempfile.gettempdir()) / "skillforge_auth_store.json"
 
-# Temp tokens for unregistered users going through onboarding
-temp_token_store: Dict[str, str] = {}  # temp_token -> email
-
-# In-memory student database
-students_db: Dict[str, Dict[str, Any]] = {
+DEFAULT_STUDENTS_DB: Dict[str, Dict[str, Any]] = {
     "saradhi@skillforge.ai": {
         "id": 1,
         "email": "saradhi@skillforge.ai",
@@ -54,6 +52,52 @@ students_db: Dict[str, Dict[str, Any]] = {
     }
 }
 
+# In-memory OTP storage: email -> { "otp": str, "expires_at": datetime }
+otp_store: Dict[str, Dict[str, Any]] = {}
+
+# Temp tokens for unregistered users going through onboarding
+temp_token_store: Dict[str, str] = {}  # temp_token -> email
+
+# Student database
+students_db: Dict[str, Dict[str, Any]] = dict(DEFAULT_STUDENTS_DB)
+
+
+def _load_store() -> None:
+    if not STORE_PATH.exists():
+        return
+    try:
+        data = json.loads(STORE_PATH.read_text(encoding="utf-8"))
+        for em, rec in data.get("otp_store", {}).items():
+            otp_store[em] = {
+                "otp": rec["otp"],
+                "expires_at": datetime.fromisoformat(rec["expires_at"]),
+            }
+        temp_token_store.update(data.get("temp_token_store", {}))
+        students_db.update(data.get("students_db", {}))
+    except Exception as exc:
+        logger.warning(f"Failed to load auth store: {exc}")
+
+
+def _save_store() -> None:
+    try:
+        serializable = {
+            "otp_store": {
+                em: {
+                    "otp": rec["otp"],
+                    "expires_at": rec["expires_at"].isoformat(),
+                }
+                for em, rec in otp_store.items()
+            },
+            "temp_token_store": temp_token_store,
+            "students_db": students_db,
+        }
+        STORE_PATH.write_text(json.dumps(serializable), encoding="utf-8")
+    except Exception as exc:
+        logger.warning(f"Failed to save auth store: {exc}")
+
+
+_load_store()
+
 
 @router.post("/send-otp", response_model=SendOTPResponse)
 def send_otp(request: SendOTPRequest, background_tasks: BackgroundTasks):
@@ -65,7 +109,9 @@ def send_otp(request: SendOTPRequest, background_tasks: BackgroundTasks):
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
 
     otp_store[email] = {"otp": otp, "expires_at": expires_at}
+    _save_store()
     logger.info(f"Generated OTP for {email}: {otp}")
+    print(f"[SkillForge Auth] OTP for {email}: {otp}", flush=True)
 
     # Send email in background
     background_tasks.add_task(send_otp_email, email, otp)
@@ -80,8 +126,9 @@ def verify_otp(request: VerifyOTPRequest):
     - If student exists: returns registered=True + access_token + student.
     - If new student: returns registered=False + temp_token for onboarding.
     """
+    _load_store()
     email = request.email.lower().strip()
-    otp = request.otp.strip()
+    otp = "".join(ch for ch in request.otp if ch.isdigit())
 
     stored_data = otp_store.get(email)
     if not stored_data:
@@ -92,6 +139,7 @@ def verify_otp(request: VerifyOTPRequest):
 
     if datetime.now(timezone.utc) > stored_data["expires_at"]:
         del otp_store[email]
+        _save_store()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OTP has expired. Please request a new one.",
@@ -105,6 +153,7 @@ def verify_otp(request: VerifyOTPRequest):
 
     # OTP verified — clear from store
     del otp_store[email]
+    _save_store()
 
     student = students_db.get(email)
 
@@ -124,6 +173,7 @@ def verify_otp(request: VerifyOTPRequest):
             expires_delta=timedelta(minutes=30),
         )
         temp_token_store[temp_token] = email
+        _save_store()
         return VerifyOTPResponse(
             registered=False,
             temp_token=temp_token,
@@ -138,18 +188,21 @@ def complete_onboarding(request: CompleteOnboardingRequest):
     Creates the permanent student record, initialises skills with status 'Declared',
     and returns the final access_token.
     """
+    _load_store()
     email = request.email.lower().strip()
 
-    # Validate temp token
+    # Validate temp token (check persistent store or JWT signature)
     stored_email = temp_token_store.get(request.temp_token)
-    if not stored_email or stored_email != email:
+    jwt_payload = decode_access_token(request.temp_token)
+    jwt_valid = jwt_payload and jwt_payload.get("sub") == f"temp:{email}"
+    if (not stored_email or stored_email != email) and not jwt_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired onboarding session. Please restart authentication.",
         )
 
-    # Remove temp token now that it's been consumed
-    del temp_token_store[request.temp_token]
+    # Remove temp token if present
+    temp_token_store.pop(request.temp_token, None)
 
     level_score_map = {"Advanced": 80.0, "Intermediate": 60.0, "Beginner": 30.0}
     processed_skills = []
@@ -189,6 +242,7 @@ def complete_onboarding(request: CompleteOnboardingRequest):
     }
 
     students_db[email] = student
+    _save_store()
 
     access_token = create_access_token(subject=email)
     return TokenResponse(
@@ -238,6 +292,7 @@ def register_student(request: StudentRegisterRequest):
     }
 
     students_db[email] = student
+    _save_store()
     access_token = create_access_token(subject=email)
     return TokenResponse(access_token=access_token, token_type="bearer", student=student)
 
@@ -267,6 +322,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             detail="Onboarding token cannot be used to authenticate.",
         )
 
+    _load_store()
     email = subject.lower().strip()
     student = students_db.get(email)
     if not student:

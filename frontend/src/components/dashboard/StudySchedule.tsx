@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Calendar, CheckCircle2, Clock, Sparkles, BookOpen, Code, FileText, Check } from 'lucide-react';
 import { ScheduleItem } from '@/lib/mockData';
 import { useAuth } from '@/context/AuthContext';
@@ -11,13 +11,19 @@ interface StudyScheduleProps {
 
 export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) => {
   const { user } = useAuth();
-  const [items, setItems] = useState<ScheduleItem[]>(initialItems);
+  const [completedIds, setCompletedIds] = useState<Record<string, boolean>>(() => {
+    const map: Record<string, boolean> = {};
+    initialItems.forEach((i) => {
+      if (i.completed) map[i.id] = true;
+    });
+    return map;
+  });
 
-  const studyHours = user?.study_hours || 2;
+  const userStudyHours = user?.study_hours;
+  const studyHours = userStudyHours || 2;
 
-  useEffect(() => {
-    if (user && user.study_hours) {
-      const generated: ScheduleItem[] = [
+  const baseItems: ScheduleItem[] = userStudyHours
+    ? [
         {
           id: 's1',
           day: 'Mon',
@@ -35,41 +41,43 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
           estimatedMinutes: 45,
           completed: false,
           type: 'coding'
-        }
-      ];
+        },
+        ...(userStudyHours >= 3
+          ? [
+              {
+                id: 's3',
+                day: 'Tue',
+                title: 'Machine Learning Classification Benchmark',
+                skillDomain: 'ML',
+                estimatedMinutes: 60,
+                completed: false,
+                type: 'project' as const
+              }
+            ]
+          : []),
+        ...(userStudyHours >= 4
+          ? [
+              {
+                id: 's4',
+                day: 'Wed',
+                title: 'Power BI Dashboard Data Modeling Challenge',
+                skillDomain: 'Power BI',
+                estimatedMinutes: 60,
+                completed: false,
+                type: 'coding' as const
+              }
+            ]
+          : [])
+      ]
+    : initialItems;
 
-      if (user.study_hours >= 3) {
-        generated.push({
-          id: 's3',
-          day: 'Tue',
-          title: 'Machine Learning Classification Benchmark',
-          skillDomain: 'ML',
-          estimatedMinutes: 60,
-          completed: false,
-          type: 'project'
-        });
-      }
-
-      if (user.study_hours >= 4) {
-        generated.push({
-          id: 's4',
-          day: 'Wed',
-          title: 'Power BI Dashboard Data Modeling Challenge',
-          skillDomain: 'Power BI',
-          estimatedMinutes: 60,
-          completed: false,
-          type: 'coding'
-        });
-      }
-
-      setItems(generated);
-    }
-  }, [user]);
+  const items: ScheduleItem[] = baseItems.map((i) => ({
+    ...i,
+    completed: !!completedIds[i.id]
+  }));
 
   const toggleTask = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item))
-    );
+    setCompletedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const completedCount = items.filter((i) => i.completed).length;
@@ -78,41 +86,39 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
   const getTypeIcon = (type: ScheduleItem['type']) => {
     switch (type) {
       case 'coding':
-        return <Code className="w-3.5 h-3.5 text-blue-400" />;
+        return <Code className="w-3.5 h-3.5 text-[#0C0A3E]" />;
       case 'assessment':
-        return <CheckCircle2 className="w-3.5 h-3.5 text-purple-400" />;
+        return <CheckCircle2 className="w-3.5 h-3.5 text-[#0C0A3E]" />;
       case 'reading':
-        return <BookOpen className="w-3.5 h-3.5 text-amber-400" />;
+        return <BookOpen className="w-3.5 h-3.5 text-[#0C0A3E]" />;
       case 'project':
-        return <FileText className="w-3.5 h-3.5 text-emerald-400" />;
+        return <FileText className="w-3.5 h-3.5 text-[#0C0A3E]" />;
     }
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-lg flex flex-col h-full">
+    <div className="bg-white border border-[#E4E4EE] rounded-lg p-5 shadow-xs flex flex-col h-full">
       {/* Title & Progress Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+      <div className="flex items-center justify-between pb-4 border-b border-[#E4E4EE]">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-indigo-400" />
+          <h2 className="text-base font-bold text-[#0C0A3E] flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#0C0A3E]" />
             Adaptive Study Schedule ({studyHours} Hours / Day)
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Personalized daily tasks generated based on your declared {studyHours}h study commitment
+          <p className="text-xs text-[#0C0A3E]/60 mt-0.5">
+            Daily tasks tailored to your {studyHours}h study commitment
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <span className="text-xs font-bold text-slate-200">
-              {completedCount} / {items.length} Completed
-            </span>
-            <div className="w-24 bg-slate-950 h-2 rounded-full mt-1 border border-slate-800 overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-blue-500 to-emerald-400 h-full rounded-full transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+        <div className="text-right">
+          <span className="text-xs font-bold text-[#0C0A3E]">
+            {completedCount} / {items.length} Completed
+          </span>
+          <div className="w-24 bg-[#F7F7FA] h-2 rounded-full mt-1 border border-[#E4E4EE] overflow-hidden">
+            <div
+              className="bg-[#F5C63C] h-full rounded-full transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
         </div>
       </div>
@@ -123,20 +129,19 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
           <div
             key={item.id}
             onClick={() => toggleTask(item.id)}
-            className={`group p-3.5 rounded-xl border transition-all duration-150 cursor-pointer flex items-center justify-between gap-3 ${
+            className={`group p-3.5 rounded-lg border transition-all duration-150 cursor-pointer flex items-center justify-between gap-3 ${
               item.completed
-                ? 'bg-slate-950/40 border-slate-800/60 opacity-65'
-                : 'bg-slate-950/80 border-slate-800 hover:border-slate-700 hover:bg-slate-950'
+                ? 'bg-[#F7F7FA] border-[#E4E4EE] opacity-65'
+                : 'bg-white border-[#E4E4EE] hover:border-[#0C0A3E]/40'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              {/* Checkbox button */}
               <button
                 type="button"
-                className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${
+                className={`w-5 h-5 rounded flex items-center justify-center transition-all shrink-0 ${
                   item.completed
-                    ? 'bg-emerald-500 text-slate-950 font-bold'
-                    : 'border border-slate-600 group-hover:border-blue-400 text-transparent'
+                    ? 'bg-[#F5C63C] text-[#0C0A3E] font-bold'
+                    : 'border border-[#0C0A3E]/35 group-hover:border-[#0C0A3E] text-transparent'
                 }`}
               >
                 <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -144,17 +149,17 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-blue-400 uppercase tracking-wide">
+                  <span className="text-[11px] font-extrabold text-[#0C0A3E] uppercase tracking-wide">
                     {item.day}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-semibold px-2 py-0.5 bg-slate-900 rounded border border-slate-800 flex items-center gap-1">
+                  <span className="text-[10px] text-[#0C0A3E] font-semibold px-2 py-0.5 bg-[#F5C63C]/20 rounded flex items-center gap-1">
                     {getTypeIcon(item.type)}
                     {item.skillDomain}
                   </span>
                 </div>
                 <p
-                  className={`text-sm font-medium mt-0.5 truncate ${
-                    item.completed ? 'line-through text-slate-400' : 'text-slate-100'
+                  className={`text-xs sm:text-sm font-semibold mt-0.5 truncate ${
+                    item.completed ? 'line-through text-[#0C0A3E]/50' : 'text-[#0C0A3E]'
                   }`}
                 >
                   {item.title}
@@ -162,9 +167,8 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
               </div>
             </div>
 
-            {/* Time Estimate */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-400 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800 shrink-0">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#0C0A3E]/70 bg-[#F7F7FA] px-2.5 py-1 rounded border border-[#E4E4EE] shrink-0">
+              <Clock className="w-3 h-3 text-[#0C0A3E]/60" />
               <span>{item.estimatedMinutes} mins</span>
             </div>
           </div>
@@ -172,16 +176,15 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
       </div>
 
       {/* Footer */}
-      <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
-        <span className="text-slate-400 flex items-center gap-1">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+      <div className="pt-3 border-t border-[#E4E4EE] flex items-center justify-between text-xs">
+        <span className="text-[#0C0A3E]/65 flex items-center gap-1">
+          <Sparkles className="w-3.5 h-3.5 text-[#D4A61E]" />
           Schedule dynamically tailored to your study hours
         </span>
         <button
-          onClick={() =>
-            setItems((prev) => prev.map((i) => ({ ...i, completed: false })))
-          }
-          className="text-slate-400 hover:text-slate-200 transition"
+          type="button"
+          onClick={() => setCompletedIds({})}
+          className="text-[#0C0A3E] font-semibold hover:underline"
         >
           Reset Tasks
         </button>
