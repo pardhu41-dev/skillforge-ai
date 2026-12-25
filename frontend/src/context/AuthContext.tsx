@@ -10,8 +10,33 @@ export interface StudentSkillItem {
   name: string;
   category: string;
   self_declared: number;
-  demonstrated_score: number;
+  demonstrated_score: number | null;
   status: string;
+}
+
+export interface StudentAssessmentRecord {
+  id: string;
+  topic: string;
+  category: string;
+  score: number;
+  confidence: 'High' | 'Medium' | 'Low';
+  timestamp: string;
+  evidenceType: string;
+}
+
+export interface StudentSubmissionRecord {
+  id: string;
+  problem_title: string;
+  language: string;
+  status: string;
+  timestamp: string;
+}
+
+export interface StudentInterviewRecord {
+  id: string;
+  role_title: string;
+  overall_score: number;
+  timestamp: string;
 }
 
 export interface StudentProfile {
@@ -27,6 +52,10 @@ export interface StudentProfile {
   study_hours?: number;
   xp: number;
   streak_days: number;
+  assessments_completed?: number;
+  assessments?: StudentAssessmentRecord[];
+  submissions?: StudentSubmissionRecord[];
+  interviews?: StudentInterviewRecord[];
   level: string;
   onboarding_complete?: boolean;
   skills?: StudentSkillItem[];
@@ -147,7 +176,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           headers: { Authorization: `Bearer ${savedToken}` },
           signal: controller.signal,
         });
-        if (!r.ok) throw new Error('Unauthorized');
+        if (r.status === 401 || r.status === 404) {
+          // Stale or wiped user session — force clean sign-out
+          localStorage.removeItem('skillforge_token');
+          localStorage.removeItem('skillforge_user');
+          if (active) {
+            setToken(null);
+            setStudent(null);
+          }
+          return;
+        }
+        if (!r.ok) throw new Error('Auth check failed');
         const data = await r.json();
         if (active) {
           setToken(savedToken);
@@ -155,7 +194,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           localStorage.setItem('skillforge_user', JSON.stringify(data.student));
         }
       } catch {
-        // Fallback: if backend is unreachable but savedUser exists, keep local session; otherwise clear invalid token
+        // Only clear session if there is no cached profile; if offline keep nothing stale from 401
         const savedToken = localStorage.getItem('skillforge_token');
         const savedUserRaw = localStorage.getItem('skillforge_user');
         if (savedToken && savedUserRaw) {

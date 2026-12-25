@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import {
   CodingProblem,
   mockCodingProblem,
@@ -22,6 +23,8 @@ import {
 } from 'lucide-react';
 
 export const CodeLab: React.FC = () => {
+  const { student } = useAuth();
+  const submissions = student?.submissions ?? [];
   const searchParams = useSearchParams();
   const langParam = searchParams.get('lang');
   const initialLang: 'python' | 'javascript' | 'java' =
@@ -319,6 +322,38 @@ export const CodeLab: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Recent Submissions History */}
+      <div className="bg-white border border-[#E4E4EE] rounded-lg p-5 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#0C0A3E]">Your Submissions</h3>
+          <span className="text-[11px] font-semibold text-[#0C0A3E]/60">
+            {submissions.length} {submissions.length === 1 ? 'Submission' : 'Submissions'}
+          </span>
+        </div>
+        {submissions.length === 0 ? (
+          <div className="border border-dashed border-[#E4E4EE] rounded-md p-6 text-center space-y-2">
+            <p className="text-xs font-bold text-[#0C0A3E]">No submissions yet</p>
+            <p className="text-[11px] text-[#0C0A3E]/60">
+              Run and submit your solution above to record your first coding submission.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E4E4EE] border border-[#E4E4EE] rounded-md">
+            {submissions.map((sub) => (
+              <div key={sub.id} className="px-4 py-3 flex items-center justify-between text-xs">
+                <div>
+                  <p className="font-semibold text-[#0C0A3E]">{sub.problem_title}</p>
+                  <p className="text-[10px] text-[#0C0A3E]/55">{sub.language} • {sub.timestamp}</p>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-[#0C0A3E] text-[#F5C63C] font-bold text-[10px]">
+                  {sub.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <CodeAnalysisModal

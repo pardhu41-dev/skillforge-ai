@@ -25,7 +25,7 @@ export default function AppShellLayout({ children }: { children: React.ReactNode
 
   const isRoadmapView = pathname?.startsWith('/app/career');
   const activeTabId = SUB_TABS.find((t) => pathname?.startsWith(t.href))?.id ?? 'dashboard';
-  const institutionName = student?.college || 'Vasireddy Venkatadri Institute of Technology, Nambur';
+  const institutionName = student?.college || 'SkillForge AI';
   const branchLabel = student?.branch
     ? `${student.branch}${student?.semester ? ` • Sem ${student.semester}` : ''}`
     : 'Integrated Career Program';

@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { mockSkillMatrix } from '@/lib/skillsData';
 import { useAuth } from '@/context/AuthContext';
 import {
   ResponsiveContainer,
@@ -28,29 +27,41 @@ import {
   Award,
 } from 'lucide-react';
 
+interface DisplayedSkill {
+  id: string;
+  name: string;
+  category: string;
+  selfDeclared: number;
+  demonstrated: number | null;
+  status: string;
+  evidenceSource: string;
+  evidenceCount: number;
+  lastAssessed: string;
+}
+
 export const SkillMatrixTable: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [assessmentModalSkill, setAssessmentModalSkill] = useState<any | null>(null);
+  const [assessmentModalSkill, setAssessmentModalSkill] = useState<DisplayedSkill | null>(null);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const displaySkills: any[] =
-    user?.skills && user.skills.length > 0
-      ? user.skills.map((s, idx) => ({
-          id: `user-skill-${idx}`,
-          name: s.name,
-          category: s.category || 'Technical',
-          selfDeclared: s.self_declared,
-          demonstrated: s.demonstrated_score,
-          status: s.status || 'Declared',
-          evidenceSource: 'Self-Declared Registration',
-          evidenceCount: 1,
-          lastAssessed: 'Recently',
-        }))
-      : mockSkillMatrix;
+  const displaySkills: DisplayedSkill[] = (user?.skills ?? []).map((s, idx) => {
+    const isVerified = s.demonstrated_score !== null && s.demonstrated_score !== undefined;
+    return {
+      id: `user-skill-${idx}`,
+      name: s.name,
+      category: s.category || 'Technical',
+      selfDeclared: s.self_declared,
+      demonstrated: isVerified ? (s.demonstrated_score as number) : null,
+      status: isVerified ? s.status || 'Verified' : 'Not Verified Yet',
+      evidenceSource: isVerified ? 'Verified Assessment' : 'Self-Declared Registration',
+      evidenceCount: isVerified ? 1 : 0,
+      lastAssessed: isVerified ? 'Verified' : 'Not assessed yet',
+    };
+  });
+
+  const verifiedSkills = displaySkills.filter((s) => s.demonstrated !== null);
 
   const categories = [
     'All',
@@ -72,18 +83,17 @@ export const SkillMatrixTable: React.FC = () => {
     return matchesSearch && matchesCategory;
   });
 
-  // Distribution stats for Screenshot 2 2x2 overview cards
   const ratingBuckets = [
-    { tier: '0-40%', count: displaySkills.filter((s) => s.demonstrated < 40).length, color: '#CBD5E1' },
-    { tier: '40-59%', count: displaySkills.filter((s) => s.demonstrated >= 40 && s.demonstrated < 60).length, color: '#0C0A3E' },
-    { tier: '60-79%', count: displaySkills.filter((s) => s.demonstrated >= 60 && s.demonstrated < 80).length, color: '#4B4888' },
-    { tier: '80-100%', count: displaySkills.filter((s) => s.demonstrated >= 80).length, color: '#F5C63C' },
+    { tier: '0-40%', count: verifiedSkills.filter((s) => (s.demonstrated ?? 0) < 40).length, color: '#CBD5E1' },
+    { tier: '40-59%', count: verifiedSkills.filter((s) => (s.demonstrated ?? 0) >= 40 && (s.demonstrated ?? 0) < 60).length, color: '#0C0A3E' },
+    { tier: '60-79%', count: verifiedSkills.filter((s) => (s.demonstrated ?? 0) >= 60 && (s.demonstrated ?? 0) < 80).length, color: '#4B4888' },
+    { tier: '80-100%', count: verifiedSkills.filter((s) => (s.demonstrated ?? 0) >= 80).length, color: '#F5C63C' },
   ];
 
-  const diamondCount = displaySkills.filter((s) => s.demonstrated >= 80).length;
-  const goldCount = displaySkills.filter((s) => s.demonstrated >= 65 && s.demonstrated < 80).length;
-  const silverCount = displaySkills.filter((s) => s.demonstrated >= 45 && s.demonstrated < 65).length;
-  const bronzeCount = displaySkills.filter((s) => s.demonstrated < 45).length;
+  const diamondCount = verifiedSkills.filter((s) => (s.demonstrated ?? 0) >= 80).length;
+  const goldCount = verifiedSkills.filter((s) => (s.demonstrated ?? 0) >= 65 && (s.demonstrated ?? 0) < 80).length;
+  const silverCount = verifiedSkills.filter((s) => (s.demonstrated ?? 0) >= 45 && (s.demonstrated ?? 0) < 65).length;
+  const bronzeCount = verifiedSkills.filter((s) => (s.demonstrated ?? 0) < 45).length;
 
   const getStatusBadge = (status: string) => {
     if (status === 'Strong' || status === 'Verified') {
@@ -111,9 +121,9 @@ export const SkillMatrixTable: React.FC = () => {
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-[#F7F7FA] border border-[#E4E4EE] text-[#0C0A3E]">
+      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-[#F7F7FA] border border-[#E4E4EE] text-[#0C0A3E]/75">
         <ShieldCheck className="w-3 h-3" />
-        Declared
+        Not Verified Yet
       </span>
     );
   };
@@ -263,78 +273,98 @@ export const SkillMatrixTable: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E4EE]">
-              {filteredSkills.map((item) => {
-                const delta = item.demonstrated - item.selfDeclared;
-                return (
-                  <tr key={item.id} className="hover:bg-[#F7F7FA]/80 transition">
-                    <td className="py-3.5 px-4 font-semibold">
-                      <div className="text-sm font-bold text-[#0C0A3E]">{item.name}</div>
-                      <div className="mt-1">{getStatusBadge(item.status)}</div>
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F7F7FA] text-[#0C0A3E] border border-[#E4E4EE]">
-                        {item.category}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold">{item.selfDeclared}%</span>
-                        <div className="w-16 bg-[#F7F7FA] h-1.5 rounded-full border border-[#E4E4EE] overflow-hidden">
-                          <div
-                            className="bg-[#0C0A3E]/50 h-full rounded-full"
-                            style={{ width: `${item.selfDeclared}%` }}
-                          />
+              {filteredSkills.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 px-4 text-center text-xs text-[#0C0A3E]/60">
+                    No skills match your current filter. Complete onboarding or adjust your search to view your skills.
+                  </td>
+                </tr>
+              ) : (
+                filteredSkills.map((item) => {
+                  const isVerified = item.demonstrated !== null;
+                  const delta = isVerified ? (item.demonstrated as number) - item.selfDeclared : null;
+                  return (
+                    <tr key={item.id} className="hover:bg-[#F7F7FA]/80 transition">
+                      <td className="py-3.5 px-4 font-semibold">
+                        <div className="text-sm font-bold text-[#0C0A3E]">{item.name}</div>
+                        <div className="mt-1">{getStatusBadge(item.status)}</div>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F7F7FA] text-[#0C0A3E] border border-[#E4E4EE]">
+                          {item.category}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold">{item.selfDeclared}%</span>
+                          <div className="w-16 bg-[#F7F7FA] h-1.5 rounded-full border border-[#E4E4EE] overflow-hidden">
+                            <div
+                              className="bg-[#0C0A3E]/50 h-full rounded-full"
+                              style={{ width: `${item.selfDeclared}%` }}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-sm">{item.demonstrated}%</span>
-                        <div className="w-20 bg-[#F7F7FA] h-2 rounded-full border border-[#E4E4EE] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              item.demonstrated >= 75 ? 'bg-[#0C0A3E]' : 'bg-[#F5C63C]'
-                            }`}
-                            style={{ width: `${item.demonstrated}%` }}
-                          />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <div
-                        className={`inline-flex items-center gap-1 font-bold text-xs px-2 py-0.5 rounded ${
-                          delta >= 0
-                            ? 'bg-[#0C0A3E] text-[#F5C63C]'
-                            : 'bg-[#F5C63C]/25 text-[#0C0A3E]'
-                        }`}
-                      >
-                        {delta >= 0 ? (
-                          <TrendingUp className="w-3 h-3" />
+                        <span className="text-[10px] text-[#0C0A3E]/55">Self-Declared</span>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        {isVerified ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-extrabold text-sm">{item.demonstrated}%</span>
+                            <div className="w-20 bg-[#F7F7FA] h-2 rounded-full border border-[#E4E4EE] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  (item.demonstrated as number) >= 75 ? 'bg-[#0C0A3E]' : 'bg-[#F5C63C]'
+                                }`}
+                                style={{ width: `${item.demonstrated}%` }}
+                              />
+                            </div>
+                          </div>
                         ) : (
-                          <TrendingDown className="w-3 h-3" />
+                          <span className="text-[11px] font-semibold text-[#0C0A3E]/55">
+                            Not Verified Yet
+                          </span>
                         )}
-                        <span>{delta >= 0 ? `+${delta}%` : `${delta}%`}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-3">
-                      <p className="font-semibold text-[#0C0A3E]">{item.evidenceSource}</p>
-                      <p className="text-[10px] text-[#0C0A3E]/55">
-                        {item.evidenceCount} items • {item.lastAssessed}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setAssessmentModalSkill(item)}
-                        className="px-3 py-1.5 rounded-md bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-bold text-xs transition inline-flex items-center gap-1.5"
-                      >
-                        <Zap className="w-3.5 h-3.5 fill-current" />
-                        <span>Verify Skill</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        {delta !== null ? (
+                          <div
+                            className={`inline-flex items-center gap-1 font-bold text-xs px-2 py-0.5 rounded ${
+                              delta >= 0
+                                ? 'bg-[#0C0A3E] text-[#F5C63C]'
+                                : 'bg-[#F5C63C]/25 text-[#0C0A3E]'
+                            }`}
+                          >
+                            {delta >= 0 ? (
+                              <TrendingUp className="w-3 h-3" />
+                            ) : (
+                              <TrendingDown className="w-3 h-3" />
+                            )}
+                            <span>{delta >= 0 ? `+${delta}%` : `${delta}%`}</span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-[#0C0A3E]/45">—</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <p className="font-semibold text-[#0C0A3E]">{item.evidenceSource}</p>
+                        <p className="text-[10px] text-[#0C0A3E]/55">
+                          {item.evidenceCount} items • {item.lastAssessed}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setAssessmentModalSkill(item)}
+                          className="px-3 py-1.5 rounded-md bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-bold text-xs transition inline-flex items-center gap-1.5"
+                        >
+                          <Zap className="w-3.5 h-3.5 fill-current" />
+                          <span>Verify Skill</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -369,7 +399,11 @@ export const SkillMatrixTable: React.FC = () => {
             <div className="bg-[#F7F7FA] p-4 rounded-lg border border-[#E4E4EE] space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-[#0C0A3E]/65">Current Score:</span>
-                <span className="font-bold text-[#0C0A3E]">{assessmentModalSkill.demonstrated}%</span>
+                <span className="font-bold text-[#0C0A3E]">
+                  {assessmentModalSkill.demonstrated !== null
+                    ? `${assessmentModalSkill.demonstrated}%`
+                    : 'Not Verified Yet'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#0C0A3E]/65">Format:</span>

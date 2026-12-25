@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.core.security import decode_access_token
-from app.api.endpoints.auth import students_db
+from app.api.endpoints.auth import students_db, _load_store, _ensure_zero_state_defaults
 
 router = APIRouter()
 security_scheme = HTTPBearer(auto_error=False)
@@ -31,6 +31,7 @@ def get_student_profile(credentials: HTTPAuthorizationCredentials = Depends(secu
             detail="Onboarding token cannot be used to access profile.",
         )
 
+    _load_store()
     email = subject
     student = students_db.get(email)
 
@@ -40,4 +41,4 @@ def get_student_profile(credentials: HTTPAuthorizationCredentials = Depends(secu
             detail="Student profile not found.",
         )
 
-    return student
+    return _ensure_zero_state_defaults(student)

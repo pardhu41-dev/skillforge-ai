@@ -24,13 +24,34 @@ export const CareerMatchesCard: React.FC<CareerMatchesCardProps> = ({ matches })
           </p>
         </div>
         <span className="text-[11px] font-bold px-2.5 py-1 bg-[#F5C63C]/25 text-[#0C0A3E] rounded">
-          3 Roles Analyzed
+          {matches.length} {matches.length === 1 ? 'Role' : 'Roles'} Analyzed
         </span>
       </div>
 
-      {/* Career Match Cards List */}
-      <div className="py-4 space-y-3 flex-1 overflow-y-auto max-h-[340px] pr-1">
-        {matches.map((item) => (
+      {/* Career Match Cards List or Empty State */}
+      {matches.length === 0 ? (
+        <div className="py-12 px-4 flex-1 flex flex-col items-center justify-center text-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-[#F5C63C]/20 text-[#0C0A3E] flex items-center justify-center">
+            <Briefcase className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-[#0C0A3E]">
+              Readiness scores not calculated yet
+            </h3>
+            <p className="text-xs text-[#0C0A3E]/60 max-w-xs">
+              Complete your first skill assessment to generate verified role match percentages.
+            </p>
+          </div>
+          <Link
+            href="/app/assessments"
+            className="mt-1 px-4 py-2 rounded-md bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] text-xs font-bold transition"
+          >
+            Start Your First Assessment
+          </Link>
+        </div>
+      ) : (
+        <div className="py-4 space-y-3 flex-1 overflow-y-auto max-h-[340px] pr-1">
+          {matches.map((item) => (
           <div
             key={item.id}
             className="p-4 rounded-lg bg-[#F7F7FA]/70 border border-[#E4E4EE] hover:border-[#0C0A3E]/30 transition group"
@@ -94,7 +115,8 @@ export const CareerMatchesCard: React.FC<CareerMatchesCardProps> = ({ matches })
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Footer */}
       <div className="pt-3 border-t border-[#E4E4EE] flex items-center justify-between text-xs text-[#0C0A3E]/60">

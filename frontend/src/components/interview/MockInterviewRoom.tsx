@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import {
   InterviewRole,
   mockInterviewRoles,
@@ -23,6 +24,8 @@ import {
 } from 'lucide-react';
 
 export const MockInterviewRoom: React.FC = () => {
+  const { student } = useAuth();
+  const pastInterviews = student?.interviews ?? [];
   const [selectedRole, setSelectedRole] = useState<InterviewRole>(mockInterviewRoles[0]);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(0);
   const [userAnswerText, setUserAnswerText] = useState<string>('');
@@ -288,10 +291,20 @@ export const MockInterviewRoom: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10 flex justify-end">
+          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-xs text-white/70">
+              {pastInterviews.length === 0
+                ? 'No interview sessions recorded yet.'
+                : `${pastInterviews.length} recorded interview ${pastInterviews.length === 1 ? 'session' : 'sessions'}.`}
+            </div>
+            <button
+              onClick={handleRestart}
+              className="hidden"
+              aria-hidden="true"
+            />
             <button
               onClick={() => setInterviewStarted(true)}
-              className="px-6 py-3 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-extrabold text-sm transition flex items-center gap-2"
+              className="px-6 py-3 rounded-lg bg-[#F5C63C] hover:bg-[#FFD24C] text-[#0C0A3E] font-extrabold text-sm transition flex items-center gap-2 self-start sm:self-auto"
             >
               <Video className="w-4 h-4" />
               <span>Launch Webcam Interview Room</span>

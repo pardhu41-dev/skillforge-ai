@@ -22,13 +22,13 @@ interface SidebarProps {
 
 export const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: null },
-  { id: 'skills', label: 'Skills & Gaps', icon: Target, badge: '4 Gaps' },
-  { id: 'career', label: 'Career Match', icon: Briefcase, badge: '84%' },
+  { id: 'skills', label: 'Skills & Gaps', icon: Target, badge: null },
+  { id: 'career', label: 'Career Match', icon: Briefcase, badge: null },
   { id: 'assessments', label: 'Assessments', icon: Award, badge: null },
-  { id: 'coding', label: 'Coding Lab', icon: Code2, badge: 'New' },
+  { id: 'coding', label: 'Coding Lab', icon: Code2, badge: null },
   { id: 'interview', label: 'Mock Interview', icon: MessageSquare, badge: 'AI' },
   { id: 'academic', label: 'Academic Tracker', icon: GraduationCap, badge: null },
-  { id: 'leaderboard', label: 'Leaderboard', icon: Trophy, badge: '#12' },
+  { id: 'leaderboard', label: 'Leaderboard', icon: Trophy, badge: null },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {

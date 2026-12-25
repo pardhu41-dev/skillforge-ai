@@ -26,31 +26,7 @@ logger = logging.getLogger("uvicorn")
 
 STORE_PATH = Path(tempfile.gettempdir()) / "skillforge_auth_store.json"
 
-DEFAULT_STUDENTS_DB: Dict[str, Dict[str, Any]] = {
-    "saradhi@skillforge.ai": {
-        "id": 1,
-        "email": "saradhi@skillforge.ai",
-        "name": "G. P. P. Saradhi",
-        "full_name": "G. P. P. Saradhi",
-        "college": "KL University",
-        "branch": "B.Tech AI & Data Science",
-        "semester": "4-1",
-        "cgpa": 8.8,
-        "target_role": "Machine Learning Engineer",
-        "study_hours": 3,
-        "xp": 1250,
-        "streak_days": 5,
-        "level": "Level 4 - Advanced Apprentice",
-        "onboarding_complete": True,
-        "skills": [
-            {"name": "Python", "category": "Programming", "self_declared": 80.0, "demonstrated_score": 85.0, "status": "Declared"},
-            {"name": "SQL", "category": "Database", "self_declared": 70.0, "demonstrated_score": 75.0, "status": "Declared"},
-            {"name": "Statistics", "category": "Mathematics", "self_declared": 60.0, "demonstrated_score": 65.0, "status": "Declared"},
-            {"name": "Machine Learning", "category": "AI / ML", "self_declared": 60.0, "demonstrated_score": 60.0, "status": "Declared"},
-            {"name": "Power BI", "category": "Analytics", "self_declared": 50.0, "demonstrated_score": 50.0, "status": "Declared"},
-        ],
-    }
-}
+DEFAULT_STUDENTS_DB: Dict[str, Dict[str, Any]] = {}
 
 # In-memory OTP storage: email -> { "otp": str, "expires_at": datetime }
 otp_store: Dict[str, Dict[str, Any]] = {}
@@ -58,8 +34,22 @@ otp_store: Dict[str, Dict[str, Any]] = {}
 # Temp tokens for unregistered users going through onboarding
 temp_token_store: Dict[str, str] = {}  # temp_token -> email
 
-# Student database
-students_db: Dict[str, Dict[str, Any]] = dict(DEFAULT_STUDENTS_DB)
+# Student database (starts strictly empty — no seeded mock users)
+students_db: Dict[str, Dict[str, Any]] = {}
+
+
+def _ensure_zero_state_defaults(student: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure a student profile exposes real zero/empty values rather than missing keys."""
+    return {
+        **student,
+        "xp": student.get("xp", 0) or 0,
+        "streak_days": student.get("streak_days", 0) or 0,
+        "assessments_completed": student.get("assessments_completed", 0) or 0,
+        "assessments": student.get("assessments") if isinstance(student.get("assessments"), list) else [],
+        "submissions": student.get("submissions") if isinstance(student.get("submissions"), list) else [],
+        "interviews": student.get("interviews") if isinstance(student.get("interviews"), list) else [],
+        "skills": student.get("skills") if isinstance(student.get("skills"), list) else [],
+    }
 
 
 def _load_store() -> None:
@@ -164,7 +154,7 @@ def verify_otp(request: VerifyOTPRequest):
             registered=True,
             access_token=access_token,
             token_type="bearer",
-            student=student,
+            student=_ensure_zero_state_defaults(student),
         )
     else:
         # New student — issue a short-lived temp token for onboarding
@@ -213,15 +203,10 @@ def complete_onboarding(request: CompleteOnboardingRequest):
                 "name": item.name,
                 "category": item.category or "Technical",
                 "self_declared": score,
-                "demonstrated_score": score,
-                "status": "Declared",
+                "demonstrated_score": None,
+                "status": "Unverified",
             }
         )
-
-    if not processed_skills:
-        processed_skills = [
-            {"name": "Python", "category": "Programming", "self_declared": 50.0, "demonstrated_score": 50.0, "status": "Declared"},
-        ]
 
     student = {
         "id": random.randint(100, 99999),
@@ -235,8 +220,12 @@ def complete_onboarding(request: CompleteOnboardingRequest):
         "target_role": request.target_role,
         "study_hours": int(request.study_hours),
         "skills": processed_skills,
-        "xp": 100,
-        "streak_days": 1,
+        "xp": 0,
+        "streak_days": 0,
+        "assessments_completed": 0,
+        "assessments": [],
+        "submissions": [],
+        "interviews": [],
         "level": "Level 1 - Beginner",
         "onboarding_complete": True,
     }
@@ -264,17 +253,14 @@ def register_student(request: StudentRegisterRequest):
             "name": item.name,
             "category": item.category or "Technical",
             "self_declared": level_score_map.get(item.level, 50.0),
-            "demonstrated_score": level_score_map.get(item.level, 50.0),
-            "status": "Declared",
+            "demonstrated_score": None,
+            "status": "Unverified",
         }
         for item in request.skills
-    ] or [
-        {"name": "Python", "category": "Programming", "self_declared": 80.0, "demonstrated_score": 80.0, "status": "Declared"},
-        {"name": "SQL", "category": "Database", "self_declared": 60.0, "demonstrated_score": 60.0, "status": "Declared"},
     ]
 
     student = {
-        "id": random.randint(100, 999),
+        "id": random.randint(100, 99999),
         "email": email,
         "name": request.full_name,
         "full_name": request.full_name,
@@ -285,8 +271,12 @@ def register_student(request: StudentRegisterRequest):
         "target_role": request.target_role,
         "study_hours": int(request.study_hours),
         "skills": processed_skills,
-        "xp": 100,
-        "streak_days": 1,
+        "xp": 0,
+        "streak_days": 0,
+        "assessments_completed": 0,
+        "assessments": [],
+        "submissions": [],
+        "interviews": [],
         "level": "Level 1 - Beginner",
         "onboarding_complete": True,
     }
@@ -331,4 +321,4 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             detail="Student profile not found.",
         )
 
-    return {"authenticated": True, "student": student}
+    return {"authenticated": True, "student": _ensure_zero_state_defaults(student)}

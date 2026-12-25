@@ -56,13 +56,24 @@ def test_send_and_verify_otp():
         assert token_data["token_type"] == "bearer"
         token = token_data["access_token"]
 
-        # 4. Access protected /me endpoint
+        # 4. Access protected /me endpoint and verify strict zero-state
         headers = {"Authorization": f"Bearer {token}"}
         me_res = client.get("/api/v1/auth/me", headers=headers)
         assert me_res.status_code == 200
         me_data = me_res.json()
         assert me_data["authenticated"] is True
-        assert me_data["student"]["email"] == test_email
+        student = me_data["student"]
+        assert student["email"] == test_email
+        assert student["xp"] == 0
+        assert student["streak_days"] == 0
+        assert student["assessments_completed"] == 0
+        assert student["assessments"] == []
+        assert student["submissions"] == []
+        assert student["interviews"] == []
+        assert len(student["skills"]) == 1
+        assert student["skills"][0]["name"] == "Python"
+        assert student["skills"][0]["demonstrated_score"] is None
+        assert student["skills"][0]["status"] == "Unverified"
     finally:
         students_db.pop(test_email, None)
         otp_store.pop(test_email, None)

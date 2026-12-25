@@ -22,56 +22,7 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
   const userStudyHours = user?.study_hours;
   const studyHours = userStudyHours || 2;
 
-  const baseItems: ScheduleItem[] = userStudyHours
-    ? [
-        {
-          id: 's1',
-          day: 'Mon',
-          title: 'Advanced Python Decorators & Generators Quiz',
-          skillDomain: 'Python',
-          estimatedMinutes: 45,
-          completed: false,
-          type: 'assessment'
-        },
-        {
-          id: 's2',
-          day: 'Mon',
-          title: 'SQL Complex Joins & Window Functions Sandbox',
-          skillDomain: 'SQL',
-          estimatedMinutes: 45,
-          completed: false,
-          type: 'coding'
-        },
-        ...(userStudyHours >= 3
-          ? [
-              {
-                id: 's3',
-                day: 'Tue',
-                title: 'Machine Learning Classification Benchmark',
-                skillDomain: 'ML',
-                estimatedMinutes: 60,
-                completed: false,
-                type: 'project' as const
-              }
-            ]
-          : []),
-        ...(userStudyHours >= 4
-          ? [
-              {
-                id: 's4',
-                day: 'Wed',
-                title: 'Power BI Dashboard Data Modeling Challenge',
-                skillDomain: 'Power BI',
-                estimatedMinutes: 60,
-                completed: false,
-                type: 'coding' as const
-              }
-            ]
-          : [])
-      ]
-    : initialItems;
-
-  const items: ScheduleItem[] = baseItems.map((i) => ({
+  const items: ScheduleItem[] = initialItems.map((i) => ({
     ...i,
     completed: !!completedIds[i.id]
   }));
@@ -123,9 +74,22 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
         </div>
       </div>
 
-      {/* Checklist */}
-      <div className="py-4 space-y-2.5 flex-1 overflow-y-auto max-h-[340px] pr-1">
-        {items.map((item) => (
+      {/* Checklist or Empty State */}
+      {items.length === 0 ? (
+        <div className="py-12 px-4 flex-1 flex flex-col items-center justify-center text-center gap-2">
+          <div className="w-12 h-12 rounded-xl bg-[#F5C63C]/20 text-[#0C0A3E] flex items-center justify-center">
+            <Calendar className="w-6 h-6" />
+          </div>
+          <h3 className="text-sm font-bold text-[#0C0A3E]">
+            No study tasks scheduled yet
+          </h3>
+          <p className="text-xs text-[#0C0A3E]/60 max-w-xs">
+            Complete your first assessment to generate a personalized study schedule for your {studyHours}h daily goal.
+          </p>
+        </div>
+      ) : (
+        <div className="py-4 space-y-2.5 flex-1 overflow-y-auto max-h-[340px] pr-1">
+          {items.map((item) => (
           <div
             key={item.id}
             onClick={() => toggleTask(item.id)}
@@ -173,7 +137,8 @@ export const StudySchedule: React.FC<StudyScheduleProps> = ({ initialItems }) =>
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Footer */}
       <div className="pt-3 border-t border-[#E4E4EE] flex items-center justify-between text-xs">

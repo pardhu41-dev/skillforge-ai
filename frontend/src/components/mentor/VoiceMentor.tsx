@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import {
   MentorMessage,
   mockPromptPills,
@@ -41,11 +42,13 @@ interface WebSpeechRecognition {
 }
 
 export const VoiceMentor: React.FC = () => {
+  const { student } = useAuth();
+  const displayName = student?.name || student?.full_name || 'there';
   const [messages, setMessages] = useState<MentorMessage[]>([
     {
       id: 'm-1',
       sender: 'mentor',
-      text: "Hello Saradhi! I am your SkillForge AI Voice Mentor. Ask me anything about your skill gaps, study schedule, or career readiness!",
+      text: `Hello ${displayName}! I am your SkillForge AI Voice Mentor. Ask me anything about your skill gaps, study schedule, or career readiness!`,
       timestamp: 'Just now'
     }
   ]);
