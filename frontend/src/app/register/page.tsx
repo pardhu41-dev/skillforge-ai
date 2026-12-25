@@ -9,15 +9,10 @@ import {
   ArrowRight,
   CheckCircle2,
   AlertCircle,
-  KeyRound,
   GraduationCap,
-  Briefcase,
   Target,
   Sliders,
-  Check,
-  ChevronLeft,
-  BookOpen,
-  Award
+  Check
 } from 'lucide-react';
 
 const AVAILABLE_SKILLS = [
