@@ -1,6 +1,17 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
+
+def normalize_database_url(url: str) -> str:
+    """Normalize legacy postgres:// and plain postgresql:// URLs to psycopg2 driver."""
+    cleaned = url.strip()
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg2://" + cleaned[len("postgres://"):]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + cleaned[len("postgresql://"):]
+    return cleaned
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SkillForge AI"
     API_V1_STR: str = "/api/v1"
@@ -25,11 +36,10 @@ class Settings(BaseSettings):
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
         if self.DATABASE_URL:
-            url = self.DATABASE_URL.strip()
-            if url.startswith("postgres://"):
-                url = "postgresql://" + url[len("postgres://"):]
-            return url
-        return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+            return normalize_database_url(self.DATABASE_URL)
+        return normalize_database_url(
+            f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
 
     @property
     def cors_origins(self) -> list[str]:
