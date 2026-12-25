@@ -27,6 +27,9 @@ class Settings(BaseSettings):
 
     ALLOWED_ORIGINS: str = ""
 
+    RESEND_API_KEY: str = ""
+    RESEND_FROM: str = "onboarding@resend.dev"
+
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 587
     SMTP_USER: str = ""
